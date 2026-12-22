@@ -24,7 +24,7 @@
   <nav class="glass">
     <button data-mode="editor" class="active"><i data-lucide="dna"></i><span>Editor</span></button>
     <button data-mode="lineage"><i data-lucide="git-fork"></i><span>Lineage</span></button>
-    <button data-mode="play"><i data-lucide="earth"></i><span>World</span></button>
+    <button data-mode="play"><i data-lucide="earth"></i><span>Survival</span></button>
     <button data-mode="lab"><i data-lucide="activity"></i><span>Lab</span></button>
   </nav>
   <div class="actions">
@@ -56,6 +56,7 @@
   <button id="mutate"><i data-lucide="dices"></i><span>Random mutation</span></button>
 </aside>
 <aside class="glass" id="lineage" hidden></aside>
+<div id="field" hidden></div>
 <aside class="glass" id="stats" hidden></aside>
 <div class="glass" id="clock"><i data-lucide="sun"></i><span>10:05</span></div>
 <div id="tools">
@@ -63,6 +64,7 @@
   <button class="glass" id="full" title="Fullscreen" aria-label="Fullscreen"><i data-lucide="maximize"></i></button>
 </div>
 <footer>
+  <div id="fieldBar" hidden></div>
   <div id="compare" class="glass segment" hidden></div>
   <div id="motion" class="glass">
     <button id="pause" title="Pause / play · Space" aria-label="Pause / play · Space"><i data-lucide="pause"></i></button>

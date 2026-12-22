@@ -104,7 +104,7 @@ namespace Genesis
 
         public bool Valid()
         {
-            if (animals == null || animals.Length != Population || food == null || food.Length != Patches ||
+            if (!ValidCamp() || animals == null || animals.Length != Population || food == null || food.Length != Patches ||
                 !(day >= 0 && day < 1 && time >= 0 && time < float.PositiveInfinity)) return false;
             foreach (var a in animals)
             {

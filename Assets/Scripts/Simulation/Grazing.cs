@@ -14,7 +14,9 @@ namespace Genesis
                 time += dt;
                 day = (day + dt / 180) % 1;
                 foreach (Food f in food) f.cooldown = Math.Max(0, f.cooldown - dt);
-                Move(animals[0], dt, dx, dz, sprint, autoWalk);
+                float moveX=dx,moveZ=dz;
+                Work(dt,ref moveX,ref moveZ);
+                Move(animals[0], dt, moveX, moveZ, sprint && Working<0, autoWalk);
                 for (int i = 1; i < animals.Length; ++i)
                 {
                     var a = animals[i];
@@ -90,6 +92,7 @@ namespace Genesis
             if (a.speed < .001f) a.speed = 0;
             float x = a.x + Sin(a.yaw) * a.speed * dt;
             float z = a.z + Cos(a.yaw) * a.speed * dt;
+            if(!circle) BlockFence(a,ref x,ref z);
             float radius = Sqrt(x*x + z*z);
             if (radius > MapRadius)
             {

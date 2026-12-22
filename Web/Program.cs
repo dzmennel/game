@@ -19,7 +19,7 @@ public static partial class Lab
     static Animal Player => W.animals[0];
     static readonly Rig[] rigs=new Rig[8];
     static readonly BioMesh mesh=new BioMesh();
-    static readonly float[] info=new float[73];
+    static readonly float[] info=new float[100];
     static float accumulator;
     static readonly RigOverlay bones=new RigOverlay();
     public static void Main() {}
@@ -60,7 +60,8 @@ public static partial class Lab
         state=next;
         accumulator=0;
         for(int i=0;i<rigs.Length;i++) rigs[i]=new Rig();
-        var habitat=new Habitat();
+        revision=-1;
+        habitat=new Habitat();
         habitat.Build(W);
         Draw(-2,habitat.ground);
         Draw(-1,habitat.flora);
@@ -106,6 +107,7 @@ public static partial class Lab
             mesh.Build(a,rigs[i].pose,i==0);
             Draw(i,mesh.geo);
         }
+        DrawField();
         info[0]=Player.x; info[1]=Player.z; info[2]=W.Height(Player.x,Player.z);
         info[3]=Player.yaw; info[4]=W.day; info[5]=Player.energy;
         info[6]=Player.speed; info[7]=Player.eaten; info[8]=Player.gene.size;

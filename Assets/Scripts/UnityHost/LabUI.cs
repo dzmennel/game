@@ -128,6 +128,9 @@ namespace Genesis
 
         void SwitchTo(View next)
         {
+            world.CancelWork();
+            showHabitat=false;
+            gait=0;
             view=next;
             history=-1;
             RefreshPreview();
@@ -178,8 +181,12 @@ namespace Genesis
         {
             var e=Event.current;
             if(e.type!=EventType.KeyDown) return;
-            if(e.keyCode==KeyCode.Escape) ToggleMenu();
+            if(view==View.World && !menu && (world.Working>=0 || world.Blueprint>=0) && e.keyCode==KeyCode.Escape) world.CancelWork();
+            else if(e.keyCode==KeyCode.Escape) ToggleMenu();
             else if(menu) return;
+            else if(view==View.World && !paused && (e.keyCode==KeyCode.E || e.keyCode==KeyCode.F)) Result(world.Gather(e.keyCode==KeyCode.F));
+            else if(view==View.World && world.Blueprint>=0 && e.keyCode==KeyCode.R) world.Rotate();
+            else if(view==View.World && !paused && world.Blueprint>=0 && e.keyCode==KeyCode.Return) Result(world.Place());
             else if(e.keyCode==KeyCode.F3) showDebug=!showDebug;
             else if(e.keyCode==KeyCode.P && view!=View.Lineage) manualPause=!manualPause;
             else if(e.keyCode==KeyCode.S && (e.control || e.command)) Save(0);
@@ -210,13 +217,14 @@ namespace Genesis
             Box(16,16,width-32,66,Panel,14);
             if(Button(30,29,169,40,"<  Main menu"))
             {
+                world.CancelWork();
                 Save(1);
                 ShowTitle();
                 GUI.matrix=old;
                 return;
             }
             if(Button(217,29,150,40,"Creature editor",view==View.Editor)) SwitchTo(View.Editor);
-            if(Button(377,29,115,40,"World",view==View.World)) SwitchTo(View.World);
+            if(Button(377,29,115,40,"Survival",view==View.World)) SwitchTo(View.World);
             if(Button(502,29,140,40,"Lineage",view==View.Lineage)) SwitchTo(View.Lineage);
             if(Button(652,29,86,40,"Lab",view==View.Lab)) SwitchTo(View.Lab);
             if(Button(width-355,29,137,40,"Save")) Save(0);
@@ -238,7 +246,13 @@ namespace Genesis
 
             if(showDebug) Diagnostics(width);
             float middle=(width+350)/2;
-            if(view!=View.Lineage)
+            if(view==View.World)
+            {
+                Box(middle-278,height-86,556,66,Panel);
+                Text(middle-258,height-72,380,39,"WASD move    Shift sprint    Drag to aim",15,White);
+                if(Button(middle+132,height-73,130,40,manualPause?"Resume":"Pause",manualPause)) manualPause=!manualPause;
+            }
+            else if(view!=View.Lineage)
             {
                 GUI.BeginGroup(new Rect(middle-265,height-86,530,66));
                 Box(0,0,530,66,Panel,14);
@@ -301,7 +315,12 @@ namespace Genesis
             if(Button(204,556,110,44,"Reset form")) world.animals[0].gene=new Gene();
         }
 
-        void WorldPanel()
+        void Result(string error)
+        {
+            if(error!="")Notify(error);
+        }
+
+        void HabitatPanel()
         {
             Animal a=world.animals[0];
             int minutes=(int)(world.day*1440);
@@ -325,6 +344,45 @@ namespace Genesis
             Pair(522,"Zoom","Wheel");
             Pair(552,"Pause","P");
             Pair(582,"Manage worlds","Esc");
+        }
+
+        bool showHabitat;
+        void WorldPanel()
+        {
+            if(Button(207,34,107,38,showHabitat?"Survival":"Habitat"))showHabitat=!showHabitat;
+            if(showHabitat){HabitatPanel();return;}
+            var c=world.camp;
+            Pair(97,"Energy",world.animals[0].energy.ToString("F0")+" / 100");
+            Pair(125,"Wood   "+c.wood,"Stone   "+c.stone);
+            if(Button(20,163,143,39,"E   Chop",false,!paused))Result(world.Gather(false));
+            if(Button(171,163,143,39,"F   Mine",false,!paused))Result(world.Gather(true));
+            int id=world.Working;
+            string detail=id>=0?"Harvesting   "+c.hits[id]+" / 4    •    Esc to stop":
+                world.Recovery>0?"Resting    +"+world.Recovery+" energy/s":world.Cold?"Cold night · Stay near camp":"Stand within 8 m of a tree or boulder";
+            Text(20,207,294,30,detail,14,Mint);
+            Section(241,"BUILD & CRAFT      /      WOOD + STONE");
+            for(int i=0;i<World.Recipes.Length;i++)
+            {
+                string price=(i==3 && c.axe || i==4 && c.pick)?"Equipped":World.WoodCost[i]+" + "+World.StoneCost[i];
+                if(Button(20,272+i*44,294,39,World.Recipes[i]+"      "+price,world.Blueprint==i,!paused && world.CostError(i)==""))
+                    Result(world.Select(i));
+            }
+            if(world.Blueprint>=0)
+            {
+                string reason=world.PlacementError();
+                Text(20,496,294,32,reason==""?"Drag to aim   •   Esc to cancel":reason,14,Mint);
+                if(Button(20,536,135,40,"R   Rotate"))world.Rotate();
+                if(Button(162,536,152,40,"Enter   Place",true,!paused && reason==""))Result(world.Place());
+                if(Button(20,582,294,33,"Cancel"))world.CancelWork();
+            }
+            else
+            {
+                Text(20,497,294,30,"Rest by a fire or shelter for energy.",14,Muted);
+                Text(20,527,294,30,"Palisades block passing creatures.",14,Muted);
+                int nearest=world.Nearby();
+                if(nearest>=0 && Button(20,569,294,39,"Dismantle "+World.Recipes[c.buildings[nearest].kind],false,!paused))
+                    Result(world.Salvage());
+            }
         }
 
         void GeneStrip(int y,string titleText,Gene g)

@@ -18,13 +18,17 @@ namespace Genesis
         int panelWidth;
         Camera lens;
         Light sunlight;
-        Material surface, river, bones;
+        Material surface, river, bones, scenery;
         readonly RigOverlay skeleton=new RigOverlay();
         readonly Rig previewRig=new Rig();
         readonly Animal preview=new Animal();
         readonly Geometry berries=new Geometry();
         Surface land, foliage, water, foodMesh, joints;
         Surface[] population;
+        Habitat habitat;
+        readonly CampMesh campMesh=new CampMesh();
+        Surface resources,buildings,workEffects,blueprint;
+        int campRevision;
         Vector3 lastPointer;
         bool rotating;
 
@@ -67,6 +71,12 @@ namespace Genesis
             land=new Surface(labRoot.transform,"Meadow",surface,false);
             foliage=new Surface(labRoot.transform,"Flora",surface,false);
             foodMesh=new Surface(labRoot.transform,"Fruit",surface,true);
+            scenery=new Material(surface);
+            scenery.SetFloat("_Scenery",1);
+            resources=new Surface(labRoot.transform,"Harvest sites",scenery,false);
+            buildings=new Surface(labRoot.transform,"Camp",scenery,false);
+            workEffects=new Surface(labRoot.transform,"Work effects",surface,true);
+            blueprint=new Surface(labRoot.transform,"Placement",surface,true);
             joints=new Surface(labRoot.transform,"Skeleton",bones,true);
             joints.renderer.shadowCastingMode=ShadowCastingMode.Off;
             water=new Surface(labRoot.transform,"Stream",river,false);
@@ -98,7 +108,9 @@ namespace Genesis
                 }
             }
             for(int i=0;i<count;i++) rigs[i]=new Rig();
-            var habitat=new Habitat();
+            campRevision=-1;
+            world.CancelWork();
+            habitat=new Habitat();
             habitat.Build(world);
             land.Upload(habitat.ground);
             foliage.Upload(habitat.flora);
@@ -189,6 +201,8 @@ namespace Genesis
                 z/=length;
             }
             sprint |= gait==2;
+            world.InField=view==View.World;
+            world.AimAt(yaw);
             float sn=Mathf.Sin(yaw),cs=Mathf.Cos(yaw);
             const float dt=1f/60;
             if(!paused) accumulator+=Mathf.Min(.2f,Time.deltaTime);
@@ -226,6 +240,17 @@ namespace Genesis
                 }
             }
             DrawFood();
+            if(campRevision!=world.Revision)
+            {
+                habitat.RefreshResources();
+                resources.Upload(habitat.resources);
+                campMesh.Rebuild(world);
+                buildings.Upload(campMesh.built);
+                campRevision=world.Revision;
+            }
+            campMesh.Animate(world,rigs[0].pose,view==View.World);
+            workEffects.Upload(campMesh.effects);
+            blueprint.Upload(campMesh.ghost);
         }
 
         void Frame(Animal a)
@@ -247,11 +272,14 @@ namespace Genesis
             float size=a.gene.size;
             Vector3 target=new Vector3(-a.x+.42f*size*Mathf.Sin(a.yaw),
                 world.Height(a.x,a.z)+1.32f*size,a.z-.42f*size*Mathf.Cos(a.yaw));
-            Vector3 pos=target+new Vector3(-Mathf.Sin(yaw)*Mathf.Cos(pitch),
-                Mathf.Sin(pitch),Mathf.Cos(yaw)*Mathf.Cos(pitch))*(8.45f*zoom*size);
+            bool fieldView=view==View.World;
+            float angle=fieldView?Mathf.Min(1.48f,pitch+.31f):pitch;
+            Vector3 pos=target+new Vector3(-Mathf.Sin(yaw)*Mathf.Cos(angle),
+                Mathf.Sin(angle),Mathf.Cos(yaw)*Mathf.Cos(angle))*((fieldView?13f:8.45f)*zoom*size);
             pos.y=Mathf.Max(pos.y,.3f+world.Height(-pos.x,pos.z));
             lens.transform.position=pos;
             lens.transform.LookAt(target);
+            Shader.SetGlobalVector("_PlayerFocus",new Vector4(target.x,target.y,target.z,size));
             lens.ResetProjectionMatrix();
             var projection=lens.projectionMatrix;
             projection.m02-=panelWidth/(float)Mathf.Max(Screen.width,1);
@@ -262,7 +290,7 @@ namespace Genesis
         {
             foreach(var mf in GetComponentsInChildren<MeshFilter>(true)) Destroy(mf.sharedMesh);
             Destroy(abyss); Destroy(cellSkin); Destroy(pollen);
-            Destroy(surface); Destroy(river); Destroy(bones);
+            Destroy(surface); Destroy(scenery); Destroy(river); Destroy(bones);
         }
 
         // Reflect X and reverse the winding when entering Unity's left-handed coordinates.

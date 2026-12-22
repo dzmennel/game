@@ -1,6 +1,7 @@
 import {createIcons,House,Dna,Earth,Activity,Save,Settings,Pencil,Undo2,Redo2,Bone,Palette,Dices,Sun,Moon,Maximize,RotateCcw,Pause,Play,Mouse,Check,GitFork,History,ChevronLeft,ChevronRight,ArrowRight,StepForward} from 'lucide'
 import {createLineage} from './lineage'
 import {createCampaign} from './campaign'
+import {survival} from './survival'
 import {start} from './renderer'
 
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
@@ -22,11 +23,12 @@ $('#patterns').innerHTML=patterns.map(name=>`<button>${name}</button>`).join('')
 $('#colors').innerHTML=colors.map((c,i)=>`<button style="--swatch:#${c}" title="${names[i]}" aria-label="${names[i]}"><i data-lucide="check"></i></button>`).join('')
 icons()
 async function init(){
-  const {Lab,view,data,render,resize,portrait,resetFood,stats,sea}=await start(canvas)
+  const {Lab,view,data,project,render,resize,portrait,resetFood,stats,sea}=await start(canvas)
   let inLab=false, labLoaded=false
   let mode='editor',title='Lumira',seed,gene,paused=false,rate=1,gait=0,dirty=true,repaint=true
   let last=performance.now(),sample=last,frames=0,fps=0,lastFood=-1
   const past=[],future=[],keys=new Set()
+  const field=survival({Lab,view,data,project,notify,pause,save:()=>store('genesis.auto')})
   const snap=()=>Lab.Save(title)
   const family=createLineage({Lab,view,portrait,snap,icons,colors,names,patterns,confirmChild(partner,variant){
     Lab.Succeed(partner,variant)
@@ -51,6 +53,7 @@ async function init(){
     pause(false)
     reset()
     if(mode==='lineage')switchMode('editor')
+    field.show(mode==='play')
     refresh()
     return true
   }
@@ -108,9 +111,10 @@ async function init(){
     mode=next
     all('nav button').forEach(el=>el.classList.toggle('active',el.dataset.mode===mode))
     $('#editor').hidden=mode!=='editor'
-    $('#stats').hidden=mode==='editor'||mode==='lineage'
+    field.show(mode==='play')
+    $('#stats').hidden=mode!=='lab'
     $('#step').hidden=mode!=='lab'
-    $('#motion').hidden=mode==='lineage'
+    $('#motion').hidden=mode==='lineage'||mode==='play'
     $('#lineage').hidden=$('#compare').hidden=mode!=='lineage'
     if(mode==='lineage'){keys.clear();family.open()}
     setGait(0)
@@ -249,6 +253,7 @@ async function init(){
     if(!inLab||dialog.open||e.ctrlKey||e.metaKey||e.altKey)return
     if(e.code==='Space')e.preventDefault()
     if(e.repeat)return
+    if(mode==='play'&&field.keyboard(e.code)){e.preventDefault();return}
     if(e.code==='Escape')settings()
     if(e.code==='Space'&&mode!=='lineage')pause(!paused)
     if(e.code==='F3'){e.preventDefault();switchMode(mode==='lab'?'editor':'lab')}
@@ -285,20 +290,15 @@ async function init(){
       lastFood=data[7]
       refresh()
     }
-    if(mode==='editor'||mode==='lineage')return
-    const rows=mode==='lab'?
-      [['FPS',paused?'Ⅱ':fps],['Triangles',stats.triangles],['Draw calls',stats.calls],
-       ['Animals',8],['X / Z',data[0].toFixed(1)+' / '+data[1].toFixed(1)],['Seed',seed]]:
-      [['Energy',Math.round(data[5])+'%'],['Speed',data[6].toFixed(1)+' m/s'],
-       ['Sunfruit',data[7]],['Growth',Math.round(data[10]*100)+'%']]
-    $('#stats').innerHTML='<strong></strong>'+rows.map(([k,v])=>`<div class="row">${k}<output>${v}</output></div>`).join('')+(mode==='play'?'<hr>Eat orange berries to grow.':'')
-    $('#stats strong').textContent=mode==='play'?title:'BioMotion'
-    if(mode==='lab'){
-      $('#stats').insertAdjacentHTML('beforeend',`<div class="row">Stride<output>${data[72].toFixed(2)} m</output></div><hr>
-        <small data-ground></small>`+
-        Array.from({length:gene.legs},(_,i)=>`<div class="foot"><span>${i%2?'R':'L'}${1+(i>>1)}</span><meter min="0" max="0.4"></meter><output></output></div>`).join(''))
-      updateFeet()
-    }
+    if(mode!=='lab')return
+    const rows=[['FPS',paused?'Ⅱ':fps],['Triangles',stats.triangles],['Draw calls',stats.calls],
+      ['Animals',8],['X / Z',data[0].toFixed(1)+' / '+data[1].toFixed(1)],['Seed',seed],
+      ['Speed',data[6].toFixed(1)+' m/s'],['Sunfruit',data[7]],['Growth',Math.round(data[10]*100)+'%']]
+    $('#stats').innerHTML='<strong>BioMotion</strong>'+rows.map(([k,v])=>`<div class="row">${k}<output>${v}</output></div>`).join('')
+    $('#stats').insertAdjacentHTML('beforeend',`<div class="row">Stride<output>${data[72].toFixed(2)} m</output></div><hr>
+      <small data-ground></small>`+
+      Array.from({length:gene.legs},(_,i)=>`<div class="foot"><span>${i%2?'R':'L'}${1+(i>>1)}</span><meter min="0" max="0.4"></meter><output></output></div>`).join(''))
+    updateFeet()
   }
   function updateFeet(){
     let grounded=0
@@ -322,6 +322,7 @@ async function init(){
     const f=key('KeyW')-key('KeyS'),r=key('KeyD')-key('KeyA')
     const c=Math.cos(view.yaw),s=Math.sin(view.yaw),len=Math.max(1,Math.hypot(r,f))
     const running=(!paused||mode==='lineage')&&!dialog.open
+    if(mode==='play')Lab.Field(true,view.yaw)
     if(mode==='lineage')Lab.Preview(dialog.open?0:dt)
     else if(running)Lab.Tick(dt*rate,(r*c-f*s)/len,(-r*s-f*c)/len,keys.has('ShiftLeft')||keys.has('ShiftRight'),gait)
     else if(dirty)Lab.Tick(0,0,0,false,gait)
@@ -334,6 +335,7 @@ async function init(){
       frames++
       dirty=repaint=false
     }
+    if(mode==='play')field.update(paused)
     if(now-sample>500){
       fps=Math.round(frames*1000/(now-sample))
       sample=now
@@ -343,7 +345,7 @@ async function init(){
     requestAnimationFrame(frame)
   }
   const campaign=createCampaign({Lab,sea,canvas,notify,
-    enterLab(design){
+    enterLab(design,survivalMode){
       inLab=true
       $('#lab').hidden=false
       if(!labLoaded){
@@ -351,15 +353,17 @@ async function init(){
         if(!auto||!load(auto))load()
         labLoaded=true
       }
-      switchMode('editor')
+      switchMode(survivalMode?'play':'editor')
+      if(survivalMode)pause(false)
       if(design)edit(design)
-      view.offset=innerWidth<740?0:$('#editor').offsetWidth/2+14
+      view.offset=innerWidth<740||survivalMode?0:$('#editor').offsetWidth/2+14
       dirty=repaint=true
     }
   })
   $('#home').onclick=()=>{
     keys.clear()
     store('genesis.auto')
+    field.show(false)
     inLab=false
     $('#lab').hidden=true
     campaign.home()

@@ -1,14 +1,34 @@
 # Genesis · Echoes of Life
 
-**1.4 — Abyss**
+**1.5 — Wilds**
 
-Hunt through a dark ocean as a bioluminescent swimmer, evolve four times, then take your descendant into the creature lab. You can also open the lab directly to build and animate a land animal with two to eight legs.
+Choose **Survival** to gather wood and stone and build a camp with your creature. Start in **Creature lab** to design a land animal with two to eight legs, or play **New life** to evolve a bioluminescent swimmer into a land descendant.
 
 This English-language prototype includes predation, sharp teeth and visible blood in the water.
 
 ## Play offline
 
-Download [Genesis 1.4](Releases/Genesis-1.4.zip), extract the archive and open `Genesis.html` in a recent desktop browser with WebGL 2, WebAssembly and local storage. The player includes the runtime, fonts and other assets. If your browser restricts local HTML, run `python -m http.server 3000 --bind 127.0.0.1` in the extracted folder and visit `http://127.0.0.1:3000/Genesis.html`.
+Download [Genesis 1.5](Releases/Genesis-1.5.zip), extract the archive and open `Genesis.html` in a recent desktop browser with WebGL 2, WebAssembly and local storage. The player includes the runtime, fonts and other assets. If your browser restricts local HTML, run `python -m http.server 3000 --bind 127.0.0.1` in the extracted folder and visit `http://127.0.0.1:3000/Genesis.html`.
+
+### Your first camp
+
+![A staged camp in Survival with the building menu open](Releases/Genesis-1.5-Survival.jpg)
+
+1. Select **Survival** from the main menu or the land navigation bar. The starting clearing has a fir and a boulder with blue crystals. The browser marks the nearest resource of each type within eight metres.
+2. Press **E** to chop a tree or **F** to mine a boulder. In the browser you can also click a marker or a toolbar button. Your creature approaches and swings automatically. Move or press the same action again to stop. Each hit costs two energy and gives two materials. After four hits the site recovers for 90 simulation seconds.
+3. In the browser, press **B** for **Build & craft**. Unity lists the recipes directly in the Survival panel. Choose **Campfire**. Drag the camera to aim or walk to a better spot. Press **R** to rotate in 45° steps. A green preview means the site is clear. Red means placement is blocked. Press **Enter** to build or **Esc** to cancel. Materials are spent on placement.
+4. Rest within four metres of a campfire or shelter. Between 18:00 and 06:00, exposure drains an extra 0.7 energy per second in Survival. Low energy limits sprinting and harvesting. Orange sunfruit restores 24 energy. You can always walk.
+5. To reclaim materials, stand within five metres and dismantle the nearest structure. You recover half of each cost rounded down. A world holds up to 32 structures.
+
+| Recipe | Wood | Stone | Effect |
+|---|---:|---:|---|
+| Campfire | 4 | 3 | Warmth and 4 energy per second at rest |
+| Shelter | 8 | 5 | Warmth and 8 energy per second at rest |
+| Palisade | 4 | 1 | Blocks your creature and wild grazers |
+| Stone axe | 3 | 2 | Faster chopping and 3 wood per strike |
+| Stone pick | 2 | 3 | Faster mining and 3 stone per strike |
+
+Tools equip automatically. The stronger resting bonus applies where shelters and fires overlap. Regular energy costs still apply. The land world keeps stock, upgrades, buildings and partially harvested sites across saves and generations. Older worlds start with an empty inventory.
 
 ### Skin and movement
 
@@ -41,7 +61,7 @@ Press **Esc** or **P** to pause. Save from the pause menu or with **Ctrl+S**. **
 | Esc | Settings and saves |
 | F3 | Motion diagnostics |
 
-Choose **World** to explore the conifer forest and riverbank with seven other grazers. Eating the first orange fruit increases size. Further growth happens every five fruits up to the size limit. Fruit returns after 24 simulation seconds. A day lasts three simulation minutes.
+Choose **Survival** to explore the conifer forest and riverbank with seven other grazers. Eating the first orange fruit increases size. Further growth happens every five fruits up to the size limit. Fruit returns after 24 simulation seconds. A day lasts three simulation minutes.
 
 ### Lineage
 
@@ -61,6 +81,8 @@ Browser storage is specific to the browser profile and origin. Use **Settings �
 
 The browser player uses .NET WebAssembly and Three.js. Unity and the browser share C# simulation, geometry and animation in `Assets/Scripts`. Each has its own renderer and interface.
 
+- `Simulation/Survival.cs` handles harvest, costs, placement, rest and night exposure. `WorldGeneration/Habitat.cs` registers the resource sites in stable order. `WorldGeneration/CampMesh.cs` draws structures and animated effects.
+
 - `Primordial/Swimming.cs` steps the ocean. `CellMesh.cs` integrates the turning and swimming waves along the spine and articulates the fins, gills and jaws. `Pond.cs` handles generation, evolution and save validation.
 - Land motion uses Y up and Z forward. `Animation/Rig.cs` calculates planted contacts, two-bone inverse kinematics, slope alignment, spine flexion, feeding and tail lag. `CreatureEditor/BioMesh.cs` builds the skin around the pose.
 - `Assets/Shaders/Hide.hlsl` shades the rest-pose coordinates on each animated mesh. Unity includes the file directly. `Web/hide.js` translates the shared math for the WebGL material.
@@ -78,7 +100,7 @@ npm test
 
 Run `npm run dev` for development. Restart after C# changes. The build outputs `Web/dist` and the portable `Builds/Genesis.html`. The latter includes licenses for the runtime, Three.js, Lucide and fonts.
 
-The browser tests use Chromium at `/usr/bin/chromium`. Set `CHROMIUM` to override the executable. Playwright serves only the bundled HTML and rejects other network requests. The cloud browser restricts direct file access. The render test holds the camera, pose and base color fixed, compares pixels for all three patterns, restores the first appearance and verifies zoom while swimming.
+The browser tests use Chromium at `/usr/bin/chromium`. Set `CHROMIUM` to override the executable. Playwright serves only the bundled HTML and rejects other network requests. The cloud browser restricts direct file access. The Survival test gathers both resources, places a campfire and reloads the camp. The render test holds the camera, pose and base color fixed, compares pixels for all three patterns, restores the first appearance and verifies zoom while swimming.
 
 ### Unity and Windows
 
@@ -90,6 +112,6 @@ Open the project in an activated Unity 6000.7.1f1 editor with Windows Build Supp
 
 ## Verification and limits
 
-Eight .NET suites cover movement, simulation, genetics, body geometry, terrain, saves, the ocean campaign on all difficulties and swimming geometry. Mesh tests check that skin coordinates stay fixed during gait changes, jaw motion and swimming. The Unity runtime C# has also been compiled against UnityEngine 2021.4.33 references. Unity 6.7 import, editor scripts, shaders, JsonUtility, the Windows player and Unity Profiler require the Unity editor and remain unverified. Target hardware frame rate has not been measured.
+Nine .NET suites cover movement, simulation, genetics, body geometry, terrain, gathering, building, saves, the ocean campaign on all difficulties and swimming geometry. Mesh tests check that skin coordinates stay fixed during gait changes, jaw motion and swimming. The Unity runtime C# has also been compiled against UnityEngine 2021.3.33 references. Unity 6.7 import, editor scripts, shaders, JsonUtility, the Windows player and Unity Profiler require the Unity editor and remain unverified. Target hardware frame rate has not been measured.
 
-The ocean is a short playable stage. The transition to land uses the lab. Later epochs, autonomous reproduction among land grazers and juvenile land animals are outside this build. Trees and rocks are decorative. Extreme proportions and tight turns can still cause limbs to overlap.
+The ocean is a short playable stage. The transition to land uses the lab. Later epochs, autonomous reproduction among land grazers and juvenile land animals are outside this build. Small pebbles and distant tree silhouettes are decorative. Only palisades block travel. There is no structure damage or land death system. Extreme proportions and tight turns can still cause limbs to overlap.

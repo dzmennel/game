@@ -38,8 +38,12 @@ export async function start(canvas) {
     shader.uniforms.clock=clock
     shader.vertexShader='varying vec2 river;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n river=position.xy;')
     shader.fragmentShader='varying vec2 river;uniform float clock;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-      float waves=sin(river.x*5.+2.*cos(river.y*7.+clock))+cos(17.*river.y+sin(river.x*9.)+clock);
-      diffuseColor.rgb+=.05*waves+.4*smoothstep(1.67,2.,waves);`)
+      float channel=river.x+9.+2.*sin(.12*river.y)-.9*sin(.24*river.y);
+      float drift=river.y*3.+clock*1.6;
+      float waves=sin(channel*9.+cos(drift)+cos(channel*3.+drift*.38))+cos(drift+sin(channel*6.));
+      float ripple=cos(channel*29.+sin(drift*2.)*1.5+clock*1.3);
+      float foam=smoothstep(1.74,2.1,waves+.38*ripple);
+      diffuseColor.rgb=vec3(.012,.081,.105)+vec3(.012,.055,.05)*(1.+waves*.48+.2*ripple)+.24*foam;`)
   }
   scene.add(water)
   const skin=new T.MeshPhongMaterial({vertexColors:true,shininess:28,specular:0x575766})
@@ -70,20 +74,52 @@ export async function start(canvas) {
   }
   const bones=new T.MeshBasicMaterial({vertexColors:true,depthTest:false,depthWrite:false})
   const sea=createOceanView(renderer)
-  const meshes={}, data=new Float32Array(73)
+  const resources=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+  const playerFocus={value:new T.Vector4()}
+  resources.onBeforeCompile=shader=>{
+    shader.uniforms.playerFocus=playerFocus
+    shader.vertexShader='varying vec3 surfacePos;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n surfacePos=position;')
+    shader.fragmentShader='uniform vec4 playerFocus; varying vec3 surfacePos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec3 p=surfacePos;
+      // Open a sight line when the orbit camera backs into a tree or a wall.
+      vec3 ray=normalize(cameraPosition-playerFocus.xyz);
+      vec3 relative=(p-playerFocus.xyz)/playerFocus.w;
+      float depth=dot(relative,ray);
+      float lateral=length(relative-depth*ray);
+      float fade=smoothstep(1.05,2.1,depth)*(1.-smoothstep(2.1,3.55,lateral));
+      float hatch=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.005837))));
+      if(hatch<fade)discard;
+      float grain=fract(52.982*fract(dot(floor(p*71.),vec3(.06711,.005837,.01123))));
+      float bark=sin(p.x*54.+sin(p.y*8.)+p.z*41.+sin(p.z*18.));
+      float veins=sin(p.y*37.+p.z*11.+3.*sin(4.*p.x+sin(7.*p.z)));
+      float wood=step(diffuseColor.b*1.4,diffuseColor.r);
+      diffuseColor.rgb*=1.11+.28*(grain-.5)+mix(.12*veins,.22*bark,wood);
+      diffuseColor.rgb+=vec3(.023,.037,.045)*smoothstep(.88,1.,veins)*(1.-wood);`)
+  }
+  const ghost=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.43,depthWrite:false})
+  const effects=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+  const flame=new T.PointLight(0xff8430,0,6)
+  scene.add(flame)
+  const meshes={}, data=new Float32Array(100)
   const bytes=a=>new Uint8Array(a.buffer,a.byteOffset,a.byteLength)
   function mesh(id,positions,colors,indices,marks) {
     let obj=meshes[id]
+    if(!positions.byteLength){
+      if(obj)obj.visible=false
+      return
+    }
     if(!obj){
-      obj=meshes[id]=new T.Mesh(new T.BufferGeometry(),id>=10?sea.material:id===8?bones:id<0?terrain:skin)
+      obj=meshes[id]=new T.Mesh(new T.BufferGeometry(),id>=10?sea.material:id===8?bones:id===-6?ghost:id===-5?effects:id<=-3?resources:id<0?terrain:skin)
       obj.frustumCulled=false
-      obj.castShadow=id!==-2&&id!==8
+      obj.castShadow=id>=-4&&id!==-2&&id!==8
       obj.renderOrder=id===8?10:0
       obj.receiveShadow=true
       if(id>=10) sea.add(obj,id-10)
       else if(id===9) studio.add(obj)
       else scene.add(obj)
     }
+    obj.visible=true
     let g=obj.geometry
     if(!g.index||g.index.array.byteLength!==indices.byteLength||g.attributes.position.array.byteLength!==positions.byteLength){
       g.dispose()
@@ -92,6 +128,10 @@ export async function start(canvas) {
       if(marks.byteLength)g.setAttribute('markings',new T.BufferAttribute(new Float32Array(marks.byteLength/4),4))
       g.setIndex(new T.BufferAttribute(new Uint32Array(indices.byteLength/4),1))
       indices.copyTo(bytes(g.index.array))
+    }else if(id<0){
+      // A replacement resource or structure may have the same triangle count.
+      indices.copyTo(bytes(g.index.array))
+      g.index.needsUpdate=true
     }
     const {position,color}=g.attributes
     if(marks.byteLength){
@@ -200,16 +240,26 @@ export async function start(canvas) {
     light.target.position.set(x,0,z)
     for(let i=0;i<8;i++)if(meshes[i])meshes[i].visible=!!data[56+i]
     berries()
-    const {yaw,pitch,zoom,offset}=view
+    flame.position.set(data[95],data[96],data[97])
+    flame.intensity=data[98]*(8+Math.sin(time*8)+Math.sin(time*13))
+    const {yaw,zoom,offset}=view
+    const pitch=view.field?Math.min(1.46,Math.max(.22,view.pitch+.31)):view.pitch
     const space=innerWidth-offset*2
-    const r=zoom*(view.compareScale||Math.max(.91,size*.99))*Math.max(8.45,10.6*innerHeight/Math.max(240,space))
+    const r=zoom*(view.field?1.52:1)*(view.compareScale||Math.max(.91,size*.99))*Math.max(8.45,10.6*innerHeight/Math.max(240,space))
     target.set(x-.42*size*Math.sin(angle),y+1.32*size,z-.42*size*Math.cos(angle))
     camera.position.setFromSphericalCoords(r,Math.PI/2-pitch,yaw).add(target)
     camera.position.y=Math.max(camera.position.y,.3+Lab.Height(camera.position.x,camera.position.z))
     camera.lookAt(target)
+    playerFocus.value.set(target.x,target.y,target.z,size)
     camera.setViewOffset(innerWidth,innerHeight,-offset,innerWidth<740?innerHeight*.095:0,innerWidth,innerHeight)
     sky.position.copy(camera.position)
     renderer.render(scene,camera)
   }
-  return {sea,Lab,view,data,render,resize,portrait,resetFood,stats:renderer.info.render}
+  const pin=new T.Vector3()
+  function project(x,y,z){
+    pin.set(x,y,z).project(camera)
+    if(pin.z>1||pin.z< -1)return null
+    return [(pin.x+1)*innerWidth/2,(1-pin.y)*innerHeight/2]
+  }
+  return {sea,Lab,view,data,project,render,resize,portrait,resetFood,stats:renderer.info.render}
 }

@@ -158,6 +158,22 @@ namespace Genesis
                 pose.spine[i] = v;
             }
             Head(a,w,forward,right,response,bob,biteLean);
+            if (a==w.animals[0] && w.Swing>0)
+            {
+                // Brace, cock the neck and snap down on contact.
+                float t=w.Swing;
+                float cock=Sin(Math.Min(1,t/.48f)*(float)Math.PI);
+                float strike=Limit(1-Math.Abs(t-.55f)*4.5f,0,1);
+                strike=strike*strike*(3-2*strike);
+                V offset=forward*(s*(.33f*strike-.24f*cock));
+                offset.y=s*(.22f*cock-.78f*strike);
+                pose.neck+=offset*.48f;
+                pose.head+=offset;
+                pose.gaze+=offset;
+                pose.gaze.y-=strike*1.1f*s;
+                pose.jaw=Limit(pose.jaw+cock*.75f,0,1);
+                pose.blink=Math.Max(pose.blink,strike*.82f);
+            }
             Tail(g, w, cycle, forward, right, dt, reset);
         }
 

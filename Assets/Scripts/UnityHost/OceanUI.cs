@@ -42,7 +42,7 @@ namespace Genesis
         {
             float x=width*.085f, y=height*.5f-260;
             Text(x,34,400,24,"PRIMORDIAL LIFE    /    01",14,Mint,true);
-            Text(width-254,height-63,202,27,"ABYSS   /   1.4",13,Muted,true,TextAnchor.MiddleRight);
+            Text(width-254,height-63,202,27,"WILDS   /   1.5",13,Muted,true,TextAnchor.MiddleRight);
             Text(x-6,y,510,104,"GENESIS",96,White,true);
             Text(x,y+101,470,31,"E C H O E S    O F    L I F E",22,Mint,true);
             GUI.BeginGroup(new Rect(x,y+178,415,416));
@@ -64,7 +64,9 @@ namespace Genesis
                             BeginOcean(manual);
                         next+=64;
                     }
-                    if(Button(0,next,366,52,"Creature lab")) ShowLab(false);
+                    if(Button(0,next,366,52,"Survival")) { ShowLab(false); SwitchTo(View.World); }
+                    next+=64;
+                    if(Button(0,next,366,52,"Creature lab")) { ShowLab(false); SwitchTo(View.Editor); }
                     if(Button(0,next+64,366,52,"Controls")) stage=Stage.Settings;
                     break;
                 case Stage.Settings:

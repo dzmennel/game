@@ -7,6 +7,29 @@ namespace Genesis
     public sealed class Habitat
     {
         public Geometry ground = new Geometry(), flora = new Geometry();
+        public Geometry resources=new Geometry();
+        int[] original;
+        void EnterDeposit(V p,float radius,bool stone)
+        {
+            world.sites.Add(new Deposit {point=p,radius=radius,stone=stone,start=resources.indexCount});
+            (flora,resources)=(resources,flora);
+        }
+        void LeaveDeposit()
+        {
+            (flora,resources)=(resources,flora);
+            world.sites[world.sites.Count-1].end=resources.indexCount;
+        }
+        public void RefreshResources()
+        {
+            resources.indexCount=0;
+            for(int i=0;i<world.sites.Count;i++)
+            {
+                if(world.camp.cooldown[i]>0)continue;
+                var n=world.sites[i];
+                Array.Copy(original,n.start,resources.indices,resources.indexCount,n.end-n.start);
+                resources.indexCount+=n.end-n.start;
+            }
+        }
         const float Tau = (float)(2*Math.PI);
         static readonly V Up = new V(0,1,0);
         World world;
@@ -35,12 +58,27 @@ namespace Genesis
         {
             random = (uint)w.seed ^ 0x8fa162e7;
             world = w;
+            w.sites.Clear();
+            resources.Clear();
             ground.Clear();
             flora.Clear();
             Meadow();
             Mountains();
             Groves();
             Understory();
+            // The starter pair and inner groves have their own random stream.
+            random=(uint)w.seed ^ 0x7d501a95;
+            Tree(Floor(new V(-4.1f,0,1.8f)),5.9f);
+            Pebble(Floor(new V(.16f,0,-4.3f)),1.28f);
+            for(int i=0;i<18;i++)
+            {
+                var p=Floor(Radial(i*Tau/18)*(10+Rand()*5));
+                if(p.y<.46f)continue;
+                if(i%2==0) Tree(p,4.7f+Rand()*2.2f);
+                else Pebble(p,.96f+Rand()*.5f);
+            }
+            original=(int[])resources.indices.Clone();
+            RefreshResources();
         }
 
         // Rectilinear but nonuniform spacing keeps the banks and central lawn
@@ -120,16 +158,48 @@ namespace Genesis
 
         void Pebble(V p,float r)
         {
+            bool mine=r>=.83f && p.y>.04f;
+            if(mine)EnterDeposit(p,r,true);
             var u=Radial(Tau*Rand());
             Shade(p, r*1.6f+.25f, .37f);
             int tint=Mix(0x283344,0x8c8584,Rand());
-            flora.Oval(p,u*r,Up*r*(.46f+.32f*Rand()),V.Cross(u,Up)*r*.77f,tint,7,4);
+            float height=.46f+.32f*Rand();
+            if(!mine)flora.Oval(p,u*r,Up*r*height,V.Cross(u,Up)*r*.77f,tint,7,4);
+            if(mine)
+            {
+                V side=V.Cross(u,Up);
+                for(int j=0;j<5;j++)
+                {
+                    V dir=Radial(j*2.39f);
+                    float size=j==0?.93f:.49f;
+                    V root=j==0?p:p+dir*(r*.69f);
+                    V axis=(Up+dir*.21f).Unit;
+                    int color=j==0?Mix(tint,0x8294aa,.6f):Mix(0x404c63,0x9ca5ae,j*.16f);
+                    int start=flora.count;
+                    flora.Oval(root,u*r*size,axis*r*size*(height+.17f),side*r*size*.84f,color,8,6);
+                    for(int i=start;i<flora.count;i++)
+                    {
+                        float lighter=.83f+.29f*Sin(i*13.4f)+.29f*(flora.vertices[3*i+1]-p.y);
+                        for(int k=0;k<3;k++)flora.colors[i*3+k]=Clamp(flora.colors[i*3+k]*lighter);
+                    }
+                }
+                for(int j=0;j<4;j++)
+                {
+                    float f=j*.84f;
+                    V q=p+(u*Cos(f)+side*Sin(f))*(.48f*r);
+                    V axis=(Up+u*(.29f*Cos(f))+side*(.43f*Sin(f))).Unit;
+                    float h=r*(j==2?.99f:.73f);
+                    flora.Tube(new[]{q,q+axis*h*.76f,q+axis*h},new[]{.23f*r,.18f*r,.015f},j%2==0?0x97c6d3:0x6f91aa,5);
+                }
+                LeaveDeposit();
+            }
         }
 
         // Layered crowns made of drooping, notched boughs. Each tier rotates
         // independently. Lower boughs die back to expose the bent trunk.
         void Tree(V p,float h)
         {
+            EnterDeposit(p,h*.045f,false);
             var side=Radial(Rand()*Tau);
             Shade(p,h*.47f,.46f);
             Shade(p,h*.13f,.64f);
@@ -137,7 +207,13 @@ namespace Genesis
             var fork=p+(Up*.56f-side*.012f)*h;
             var top=p+(Up*.92f+side*.015f)*h;
             flora.Tube(new[]{p-Up*.3f,elbow,fork,top},
-                new[]{.045f*h,.024f*h,.016f*h,.004f*h},0x594449,6);
+                new[]{.045f*h,.024f*h,.016f*h,.004f*h},0x74422f,8);
+            for(int j=0;j<6;j++)
+            {
+                var outwards=Radial(j*Tau/6);
+                flora.Tube(new[]{p+outwards*h*.12f-Up*.09f,p+outwards*h*.036f+Up*.13f,elbow},
+                    new[]{.012f*h,.029f*h,.01f*h},j%2==0?0x532c23:0x965138,5);
+            }
             bool amber=Rand()<.15f;
             int shade=amber?0x672c36:0x102c38;
             int light=amber?0xf08d4b:Mix(0x578452,0x52aea0,Rand());
@@ -185,6 +261,7 @@ namespace Genesis
                     flora.Tri(baseId,a+1,b+1);
                 }
             }
+            LeaveDeposit();
         }
 
         // Tiny conifers form the distant tree line at a fraction of the

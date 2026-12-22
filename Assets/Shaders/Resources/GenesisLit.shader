@@ -1,6 +1,10 @@
 Shader "Genesis/Field"
 {
-    Properties { _Water ("Stream", Float) = 0 }
+    Properties
+    {
+        _Water ("Stream", Float) = 0
+        _Scenery ("Fade in foreground", Float) = 0
+    }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
@@ -17,10 +21,10 @@ Shader "Genesis/Field"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "../Hide.hlsl"
             CBUFFER_START(UnityPerMaterial)
-            float _Water;
+            float _Water, _Scenery;
             CBUFFER_END
             float _GenesisDay, _GenesisTime;
-            float4 _GenesisSky;
+            float4 _GenesisSky, _PlayerFocus;
             struct Vertex
             {
                 float3 pos : POSITION;
@@ -48,6 +52,16 @@ Shader "Genesis/Field"
             }
             half4 Frag(Varying i) : SV_Target
             {
+                if(_Scenery>.5)
+                {
+                    float3 ray=SafeNormalize(GetCameraPositionWS()-_PlayerFocus.xyz);
+                    float3 offset=(i.world-_PlayerFocus.xyz)/max(.01,_PlayerFocus.w);
+                    float depth=dot(offset,ray);
+                    float lateral=length(offset-depth*ray);
+                    float fade=smoothstep(1.05,2.1,depth)*(1-smoothstep(2.1,3.55,lateral));
+                    float hatch=frac(52.982*frac(dot(floor(i.clip.xy),float2(.06711,.005837))));
+                    clip(hatch-fade);
+                }
                 float3 n=SafeNormalize(i.normal);
                 float3 pigment=i.color;
                 float gloss=1.0;

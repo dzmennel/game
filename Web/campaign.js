@@ -49,12 +49,12 @@ export function createCampaign({Lab,sea,canvas,notify,enterLab}){
   function action(id,symbol,text,primary=false){
     return `<button id="${id}" class="seaAction ${primary?'primary':''}">${icon(symbol)}${text}${icon('chevron-right')}</button>`
   }
-  function lab(design){
+  function lab(design,survival=false){
     mode='lab'
     stop()
     root.hidden=true
     canvas.style.cursor=''
-    enterLab(design)
+    enterLab(design,survival)
   }
   function home(){
     stop()
@@ -74,11 +74,12 @@ export function createCampaign({Lab,sea,canvas,notify,enterLab}){
           ${auto?action('resumeLife','play','Continue',true):''}
           ${action('newLife',auto?'plus':'play','New life',!auto)}
           ${manual?action('loadLife','folder-open','Load manual save'):''}
+          ${action('survival','house','Survival')}
           ${action('goLab','dna','Creature lab')}
           ${action('seaOptions','settings','Settings')}
         </div>
       </div>
-      <div id="seaVersion">ABYSS　/　1.4</div>
+      <div id="seaVersion">WILDS　/　1.5</div>
       <div id="seaModal" hidden></div>`
     $('#sSound').onclick=()=>{
       sound=!sound
@@ -87,6 +88,7 @@ export function createCampaign({Lab,sea,canvas,notify,enterLab}){
       home()
     }
     $('#newLife').onclick=setup
+    $('#survival').onclick=()=>lab(null,true)
     $('#goLab').onclick=()=>lab()
     $('#seaOptions').onclick=settings
     if(auto)$('#resumeLife').onclick=()=>begin(localStorage.getItem(AUTO)||'null')

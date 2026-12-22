@@ -1,0 +1,58 @@
+#field{position:absolute;inset:0;pointer-events:none}
+#field button,#craft{pointer-events:auto}
+#pack,#craft{position:absolute;left:var(--edge);top:94px;width:263px;padding:17px 19px;border-radius:13px}
+#stock,#stamina,#stock span,.cost span,#belt,#placing{display:flex;align-items:center}
+#stock{gap:20px;margin:12px 0 15px}
+#stock span{flex:1;gap:7px;font-size:13px}
+#stock b,#stamina b{margin-left:auto;font:700 19px 'Space Grotesk Variable'}
+#stock svg,.cost svg{color:#ffb36b}
+#stock span+span svg,.cost span+span svg,.node[data-cmd="6"] svg{color:#98d7f0}
+#stamina{font-size:12px;gap:6px;color:#c5d6da}
+#stamina b{font-size:13px}
+#stamina>div{flex:1;height:5px;border-radius:6px;background:#ffffff24;margin:0 6px}
+#stamina div div{height:100%;border-radius:6px;background:#87e2c7}
+#stamina svg,#rest{width:14px;color:#8ce3cb}
+#rest{width:auto;font-size:11px}
+#craft{width:302px;top:230px;padding:12px 15px;max-height:calc(100dvh - 248px);overflow:auto;scrollbar-width:thin}
+#craft strong{font:600 19px 'Space Grotesk Variable'}
+#craft .row button{width:30px;height:30px;padding:0}
+#craft .recipe{width:100%;padding:0 6px;height:62px;border-top:1px solid #fff2;border-radius:0;text-align:left;justify-content:start;gap:12px}
+#craft .row{margin-bottom:8px}
+.recipe>svg{width:23px;height:23px;color:var(--aqua)}
+.recipe em{display:block;font:600 11px 'Manrope Variable';color:#b4cad2;margin-top:3px}
+#craft button:disabled{opacity:.62}
+.cost{margin-left:auto;font-size:12px}
+.cost span{gap:5px}
+.cost svg{width:14px;height:16px}
+#salvage{font-size:12px;color:#ffc795;width:100%;background:#ffbb7515}
+#belt,#placing{width:max-content;margin:auto;padding:7px;gap:6px;border-radius:15px}
+#belt button,#placing button{font-size:14px;height:44px}
+#belt button:first-child{width:40px;padding:0;background:#ffffff0f}
+#belt button.busy,#belt button:last-child,#placing button:nth-child(2){background:var(--aqua);color:#182128}
+#belt button:nth-child(2):not(.busy) svg,.node svg{color:#f3b47e}
+#belt button:nth-child(3):not(.busy) svg{color:#98d7f0}
+#fieldBar kbd{font:600 11px 'Space Grotesk Variable';padding:2px 6px;opacity:.73;border:1px solid currentColor;border-radius:5px}
+#fieldStatus,.node{background:#07131be8;box-shadow:0 3px 14px #0003;border:1px solid #cdeff53d;font-size:12px;border-radius:9px;color:#fff4db}
+#fieldStatus{margin:0 auto 10px;width:fit-content;padding:8px 14px}
+#fieldStatus.blocked{color:#ff9677}
+.node{position:absolute;transform:translate(-50%,-100%);height:34px;padding:0 10px;gap:6px;white-space:nowrap}
+.node:after{content:'';position:absolute;bottom:-6px;background:#f9ddaf;width:7px;height:7px;transform:rotate(45deg)}
+.node:active:enabled{transform:translate(-50%,-100%)}
+.node:hover:enabled{background-color:#203338}
+@media(max-height:700px),(max-width:900px){
+ #craft{top:95px;max-height:calc(100dvh - 210px);z-index:1}
+ #craft .recipe{height:53px}
+ #fieldBar kbd{display:none}
+}
+@media(max-width:739px){
+ #lab:has(#field:not([hidden])) footer{bottom:12px}
+ #pack{top:115px;padding:10px;width:218px}
+ #stock{margin:6px 0;gap:10px}
+ #stock b{font-size:15px}
+ #pack small,#rest{display:none}
+ #craft{top:115px;max-height:calc(100dvh - 232px);width:min(285px,80vw)}
+ #belt button,#placing button{padding:0 8px;gap:5px;font-size:12px}
+ #belt,#placing{gap:1px;padding:4px}
+ #belt button:first-child{width:30px}
+ .node{font-size:11px;height:30px;padding:0 6px}
+}
