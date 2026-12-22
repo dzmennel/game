@@ -24,7 +24,7 @@ namespace Genesis
         readonly float[] cycles = new float[8];
         readonly float[] progress = new float[8];
         readonly V[] tangents = new V[12];
-        int legs, eaten;
+        int legs, eaten, floorRevision;
         float speed, load, breathClock, pantClock, biteAge=1, looking, feeding;
         readonly float[] weight = new float[8];
         float clock, effort, lean, size, length, height;
@@ -34,7 +34,7 @@ namespace Genesis
         static float Cos(float t) => (float)Math.Cos(t);
         static float Limit(float n, float min, float max) => Math.Max(min, Math.Min(max, n));
         static V Mix(V a, V b, float t) => a + (b - a)*t;
-        static float Terrain(World w, V point) => w.Height(point.x, point.z);
+        static float Terrain(World w, V point) => w.SurfaceHeight(point.x, point.z);
 
         public void Step(Animal a, World w, float dt)
         {
@@ -57,6 +57,11 @@ namespace Genesis
                 clock = Math.Abs(a.x*.41f + a.z*.79f) % 12f;
                 breathClock = clock % Tau;
                 pantClock = clock % Tau;
+            }
+            if(floorRevision!=w.FloorRevision)
+            {
+                floorRevision=w.FloorRevision;
+                reset=true;
             }
             last = center;
             size = s;

@@ -190,6 +190,14 @@ namespace Genesis
             if(view==View.World && !menu && (world.Working>=0 || world.Blueprint>=0) && e.keyCode==KeyCode.Escape) world.CancelWork();
             else if(e.keyCode==KeyCode.Escape) ToggleMenu();
             else if(menu) return;
+            else if(view==View.World && !paused && e.keyCode==KeyCode.V)Result(world.ToggleDoor());
+            else if(view==View.World && e.keyCode==KeyCode.H)world.ToggleView();
+            else if(view==View.World && e.keyCode==KeyCode.B){showHabitat=false;baseTab=!baseTab;}
+            else if(view==View.World && !paused && e.keyCode>=KeyCode.Alpha1 && e.keyCode<=KeyCode.Alpha4)
+            {
+                showHabitat=false;baseTab=true;
+                Result(world.Select(World.Foundation+(int)e.keyCode-(int)KeyCode.Alpha1));
+            }
             else if(view==View.World && !paused && e.keyCode==KeyCode.Q) Result(world.Bite());
             else if(view==View.World && !paused && e.keyCode==KeyCode.G) Result(world.Roar());
             else if(view==View.World && !paused && e.keyCode==KeyCode.T) Result(world.Repair());
@@ -397,7 +405,7 @@ namespace Genesis
             Pair(582,"Manage worlds","Esc");
         }
 
-        bool showHabitat;
+        bool showHabitat,baseTab;
         void WorldPanel()
         {
             if(Button(207,34,107,38,showHabitat?"Survival":"Habitat"))showHabitat=!showHabitat;
@@ -409,30 +417,42 @@ namespace Genesis
             if(Button(171,163,143,39,"F   Mine",false,!paused))Result(world.Gather(true));
             int id=world.Working;
             string detail=id>=0?"Harvesting   "+c.hits[id]+" / 4    •    Esc to stop":
-                world.Recovery>0?"Resting    +"+world.Recovery+" energy/s":world.Cold?"Cold night · Stay near camp":"Stand within 8 m of a tree or boulder";
+                world.Indoors?"Enclosed   •   Warmth and respawn":world.Recovery>0?"Resting    +"+world.Recovery+" energy/s":world.Cold?"Cold night · Stay near camp":"Stand within 8 m of a tree or boulder";
             Text(20,207,294,30,detail,14,Mint);
-            Section(241,"BUILD & CRAFT      /      WOOD + STONE");
-            for(int i=0;i<World.Recipes.Length;i++)
+            if(Button(20,241,140,30,"Camp & tools",!baseTab))baseTab=false;
+            if(Button(171,241,143,30,"Base    B",baseTab))baseTab=true;
+            int first=baseTab?World.Foundation:0;
+            for(int i=first;i<(baseTab?World.Recipes.Length:World.Foundation);i++)
             {
                 string price=(i==3 && c.axe || i==4 && c.pick)?"Equipped":World.WoodCost[i]+" + "+World.StoneCost[i];
-                if(Button(20,272+i*44,294,39,World.Recipes[i]+"      "+price,world.Blueprint==i,!paused && world.CostError(i)==""))
+                if(Button(20,278+(i-first)*43,294,38,World.Recipes[i]+"      "+price,world.Blueprint==i,!paused && world.CostError(i)==""))
                     Result(world.Select(i));
+            }
+            if(baseTab)
+            {
+                var door=world.NearbyDoor();
+                if(Button(20,453,142,36,world.Exterior?"H   Return":"H   View base"))world.ToggleView();
+                if(Button(170,453,144,36,door!=null && door.open?"V   Close door":"V   Open door",false,door!=null && !paused))
+                    Result(world.ToggleDoor());
             }
             if(world.Blueprint>=0)
             {
                 string reason=world.PlacementError();
                 Text(20,496,294,32,reason==""?"Drag to aim   •   Esc to cancel":reason,14,Mint);
-                if(Button(20,536,135,40,"R   Rotate"))world.Rotate();
+                if(Button(20,536,135,40,world.Blueprint==World.Foundation?"R   Next site":world.Blueprint==World.Wall || world.Blueprint==World.Door?"R   Next edge":"R   Rotate"))world.Rotate();
                 if(Button(162,536,152,40,"Enter   Place",true,!paused && reason==""))Result(world.Place());
                 if(Button(20,582,294,33,"Cancel"))world.CancelWork();
             }
             else
             {
-                Text(20,497,294,30,"Rest by a fire or shelter for energy.",14,Muted);
-                Text(20,527,294,30,"Palisades block passing creatures.",14,Muted);
+                Text(20,497,294,30,baseTab?"Cost in wood + stone. Start with a floor.":"Rest by a fire or shelter for energy.",14,Muted);
+                Text(20,527,294,30,baseTab?"Seal all edges and add a roof.":"Palisades block passing creatures.",14,Muted);
                 int nearest=world.Nearby();
-                if(nearest>=0 && Button(20,569,294,39,"Dismantle "+World.Recipes[c.buildings[nearest].kind],false,!paused))
-                    Result(world.Salvage());
+                if(nearest>=0)
+                {
+                    if(Button(20,569,226,39,"Dismantle "+world.PartLabel(nearest),false,!paused))Result(world.Salvage());
+                    if(Button(252,569,62,39,"Next"))world.NextSalvage();
+                }
             }
         }
 

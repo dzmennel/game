@@ -63,7 +63,7 @@ namespace Genesis
             if(!InField || Fallen || hunt.absent>0)return "No predator nearby";
             if(hunt.bite>0)return "";
             if(EnemyDistance>ReachBite+.15f)return "Move closer to bite";
-            if(BiteBlocked)return "A palisade blocks your bite";
+            if(BiteBlocked)return "A barrier blocks your bite";
             CancelWork();
             hunt.alarm=15;
             hunt.grace=0;
@@ -109,6 +109,8 @@ namespace Genesis
                 a.z=b.z+1.48f*Cos(b.yaw);
                 a.yaw=b.yaw;
             }
+            var home=Home();
+            if(home!=null){a.x=home.x;a.z=home.z;a.yaw=0;}
             a.energy=80;
             hunt.health=100;
             hunt.grace=10;
@@ -131,17 +133,18 @@ namespace Genesis
             for(int i=0;i<camp.buildings.Length;i++)
             {
                 var b=camp.buildings[i];
-                if(fencesOnly && b.kind!=2)continue;
+                if(b.kind==Foundation || b.kind==Roof || fencesOnly && !Panel(b.kind))continue;
                 float bx=b.x-from.x,bz=b.z-from.z;
                 float t=0,rx=Cos(b.yaw),rz=-Sin(b.yaw);
-                if(b.kind==2)
+                if(Panel(b.kind))
                 {
                     float cross=rx*dz-rz*dx;
-                    t=Math.Abs(cross)<.0001f?0:Limit((bz*dx-bx*dz)/cross,-1.15f,1.15f);
+                    t=Math.Abs(cross)<.0001f?0:Limit((bz*dx-bx*dz)/cross,-Extent(b),Extent(b));
+                    if(b.open && Math.Abs(t)<1.92f)t=t<0?-1.92f:1.92f;
                 }
                 float px=bx+t*rx,pz=bz+t*rz;
                 float forward=px*dx+pz*dz;
-                float width=b.kind==2?.38f:b.kind==1?1.26f:.68f;
+                float width=Panel(b.kind)?.38f:b.kind==1?1.26f:.68f;
                 if(forward<=0 || forward>distance || forward>=closest || Math.Abs(px*dz-pz*dx)>width)continue;
                 id=i;closest=forward;
             }
@@ -149,7 +152,7 @@ namespace Genesis
         }
         void Burst(float x,float z,int color)
         {
-            Impact=new V(x,Height(x,z)+1.08f,z);
+            Impact=new V(x,SurfaceHeight(x,z)+1.08f,z);
             ImpactColor=color;Splatter=.52f;
         }
         void EnemyStrike()
@@ -161,7 +164,7 @@ namespace Genesis
                 for(int i=0;i<camp.buildings.Length;i++)
                 {
                     var b=camp.buildings[i];
-                    if(Dist2(b.x-h.targetX,b.z-h.targetZ)>.01f)continue;
+                    if(b.kind==Foundation || b.kind==Roof || Dist2(b.x-h.targetX,b.z-h.targetZ)>.01f)continue;
                     Burst(b.x,b.z,0xffb25d);
                     b.damage++;
                     if(b.damage>=Building.Strength(b.kind))

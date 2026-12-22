@@ -104,3 +104,24 @@
  #belt button{padding:0 7px}
  #stock span{flex:auto}
 }
+#buildTabs,#salvageRow{display:flex;align-items:center;gap:4px}
+#buildTabs{padding:3px;background:#020a115e;border-radius:10px;margin-bottom:8px}
+#buildTabs button{flex:1;height:31px;padding:0 6px;font-size:12px;color:#bfced4;border-radius:7px}
+#buildTabs .chosen{background:#ffbb7524;color:#ffcc98}
+#baseGuide{background:#75c5b912;color:#9be3db;padding:10px 12px;font-size:12px;border-radius:8px;line-height:1.55}
+#salvageRow{margin-top:7px}
+#salvageRow button{height:36px;padding:0 8px}
+#salvageRow button+button{background:#ffffff0d;min-width:36px}
+#homeTools{position:absolute;top:50%;right:var(--edge);display:grid;gap:8px;justify-items:end}
+#homeTools button{height:42px;font-size:12px;padding:0 12px}
+#homeTools button:hover{border-color:var(--aqua)}
+#homeTools svg{color:#ffbd7d}
+#homeTools button+button svg{color:#85e0c3}
+#homeTools button+button{border-color:#85e0c363}
+#craft .recipe{height:55px}
+#craft .recipe em{font-size:10.5px}
+@media(max-width:739px){
+ #homeTools{top:auto;bottom:110px}
+ #homeTools button{height:35px;padding:0 7px;font-size:11px}
+ #homeTools kbd{display:none}
+}

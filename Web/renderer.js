@@ -75,11 +75,12 @@ export async function start(canvas) {
   const bones=new T.MeshBasicMaterial({vertexColors:true,depthTest:false,depthWrite:false})
   const sea=createOceanView(renderer)
   const resources=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
-  const playerFocus={value:new T.Vector4()}
+  const playerFocus={value:new T.Vector4()},exterior={value:0}
   resources.onBeforeCompile=shader=>{
     shader.uniforms.playerFocus=playerFocus
+    shader.uniforms.exterior=exterior
     shader.vertexShader='varying vec3 surfacePos;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n surfacePos=position;')
-    shader.fragmentShader='uniform vec4 playerFocus; varying vec3 surfacePos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    shader.fragmentShader='uniform float exterior; uniform vec4 playerFocus; varying vec3 surfacePos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
       vec3 p=surfacePos;
       // Open a sight line when the orbit camera backs into a tree or a wall.
@@ -89,7 +90,7 @@ export async function start(canvas) {
       float lateral=length(relative-depth*ray);
       float fade=smoothstep(1.05,2.1,depth)*(1.-smoothstep(2.1,3.55,lateral));
       float hatch=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.005837))));
-      if(hatch<fade)discard;
+      if(hatch<fade && exterior<.5)discard;
       float grain=fract(52.982*fract(dot(floor(p*71.),vec3(.06711,.005837,.01123))));
       float bark=sin(p.x*54.+sin(p.y*8.)+p.z*41.+sin(p.z*18.));
       float veins=sin(p.y*37.+p.z*11.+3.*sin(4.*p.x+sin(7.*p.z)));
@@ -100,8 +101,9 @@ export async function start(canvas) {
   const ghost=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.43,depthWrite:false})
   const effects=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
   const flame=new T.PointLight(0xff8430,0,6)
-  scene.add(flame)
-  const meshes={}, data=new Float32Array(126)
+  const lanterns=[new T.PointLight(0xff9439,0,5),new T.PointLight(0xff9439,0,5)]
+  scene.add(flame,...lanterns)
+  const meshes={}, data=new Float32Array(136)
   const bytes=a=>new Uint8Array(a.buffer,a.byteOffset,a.byteLength)
   function mesh(id,positions,colors,indices,marks) {
     let obj=meshes[id]
@@ -242,14 +244,27 @@ export async function start(canvas) {
     berries()
     flame.position.set(data[95],data[96],data[97])
     flame.intensity=data[98]*(8+Math.sin(time*8)+Math.sin(time*13))
+    for(let i=0;i<2;i++){
+      const c=Math.cos(data[135]),s=Math.sin(data[135]),x=i?2.52:-2.52
+      lanterns[i].position.set(data[133]+c*x+s*.82,3.96,data[134]-s*x+c*.82)
+      lanterns[i].intensity=view.field&&data[126]>=0?3.5+.24*Math.sin(time*7+i):0
+    }
     const {yaw,zoom,offset}=view
     if(!view.field)for(const id of [-7,-6,-5])if(meshes[id])meshes[id].visible=false
     const combat=view.field&&data[106]?1-T.MathUtils.smoothstep(data[102],5.9,9):0
-    const pitch=view.field?Math.min(1.46,Math.max(.22,view.pitch+.31)):view.pitch
+    const placing=view.field&&data[79]>=5,inspect=view.field&&data[129]&&!placing
+    exterior.value=inspect?1:0
+    const inside=view.field&&data[127]&&!inspect
+    const pitch=placing?Math.min(1.43,Math.max(.5,view.pitch+.73)):inside?Math.min(1.43,Math.max(.4,view.pitch+.62)):view.field?Math.min(1.46,Math.max(.22,view.pitch+.31)):view.pitch
     const space=innerWidth-offset*2
-    const r=zoom*(view.field?1.52+.29*combat:1)*(view.compareScale||Math.max(.91,size*.99))*Math.max(8.45,10.6*innerHeight/Math.max(240,space))
+    const r=zoom*(placing?2.45:inspect?2.53:inside?1.95:view.field?1.52+.29*combat:1)*(placing||inspect?1:view.compareScale||Math.max(.91,size*.99))*Math.max(8.45,10.6*innerHeight/Math.max(240,space))
     target.set(x-.42*size*Math.sin(angle),y+1.32*size,z-.42*size*Math.cos(angle))
-    if(combat){
+    if(placing||inspect){
+      const blend=placing?.53:1
+      target.x+=(data[131]-target.x)*blend
+      target.z+=(data[132]-target.z)*blend
+      target.y=3.45
+    }else if(combat){
       const blend=.48*T.MathUtils.smoothstep(data[102],0,2.2)*combat
       target.x+=(data[109]-x)*blend
       target.z+=(data[111]-z)*blend

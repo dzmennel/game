@@ -19,7 +19,7 @@ public static partial class Lab
     static Animal Player => W.animals[0];
     static readonly Rig[] rigs=new Rig[8];
     static readonly BioMesh mesh=new BioMesh();
-    static readonly float[] info=new float[126];
+    static readonly float[] info=new float[136];
     static float accumulator;
     static readonly RigOverlay bones=new RigOverlay();
     public static void Main() {}
@@ -58,6 +58,7 @@ public static partial class Lab
         var next=json.Length==0 ? Snapshot.Capture(World.Create(seed),"Lumira") : Parse(json);
         if(next==null) return false;
         state=next;
+        W.LoadDoors();
         accumulator=0;
         for(int i=0;i<rigs.Length;i++) rigs[i]=new Rig();
         beastRig=new Rig();
@@ -110,7 +111,7 @@ public static partial class Lab
             Draw(i,mesh.geo);
         }
         DrawField();
-        info[0]=Player.x; info[1]=Player.z; info[2]=W.Height(Player.x,Player.z);
+        info[0]=Player.x; info[1]=Player.z; info[2]=W.SurfaceHeight(Player.x,Player.z);
         info[3]=Player.yaw; info[4]=W.day; info[5]=Player.energy;
         info[6]=Player.speed; info[7]=Player.eaten; info[8]=Player.gene.size;
         info[9]=W.time; info[10]=Player.growth;
@@ -118,7 +119,7 @@ public static partial class Lab
         info[72]=Rig.Stride(Player.gene);
         for(int i=0;i<Player.gene.legs;i++){
             V f=rigs[0].pose.feet[i];
-            info[64+i]=Math.Max(0,f.y-W.Height(f.x,f.z));
+            info[64+i]=Math.Max(0,f.y-W.SurfaceHeight(f.x,f.z));
         }
         PushState(MemoryMarshal.AsBytes(info.AsSpan()));
     }

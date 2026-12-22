@@ -14,7 +14,11 @@ namespace Genesis
                 if(InField && Fallen)return;
                 time += dt;
                 day = (day + dt / 180) % 1;
-                foreach (Food f in food) f.cooldown = Math.Max(0, f.cooldown - dt);
+                foreach (Food f in food)
+                {
+                    f.cooldown=Math.Max(0,f.cooldown-dt);
+                    if(f.cooldown==0 && FloorAt(f.x,f.z)!=null)f.cooldown=.25f;
+                }
                 float moveX=dx,moveZ=dz;
                 Work(dt,ref moveX,ref moveZ);
                 Move(animals[0], dt, moveX, moveZ, sprint && Working<0, autoWalk);

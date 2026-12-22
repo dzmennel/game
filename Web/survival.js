@@ -1,11 +1,13 @@
-import {createIcons,Axe,Pickaxe,Logs,Mountain,Hammer,Flame,TentTree,Fence,RotateCw,Check,X,Zap,Pause,Play,Recycle,Heart,Skull,Swords,Backpack,ShieldPlus} from 'lucide'
+import {createIcons,Axe,Pickaxe,Logs,Mountain,Hammer,Flame,TentTree,Fence,RotateCw,Check,X,Zap,Pause,Play,Recycle,Heart,Skull,Swords,Backpack,ShieldPlus,Layers,BrickWall,DoorOpen,House,Eye,ArrowRight} from 'lucide'
 import './survival.css'
 
 const $=s=>document.querySelector(s)
 const icon=name=>'<i data-lucide="'+name+'"></i>'
-const icons=()=>createIcons({icons:{Axe,Pickaxe,Logs,Mountain,Hammer,Flame,TentTree,Fence,RotateCw,Check,X,Zap,Pause,Play,Recycle,Heart,Skull,Swords,Backpack,ShieldPlus}})
-const symbols=['flame','tent-tree','fence','axe','pickaxe']
-const descriptions=['Recover 4 energy/s nearby','Recover 8 energy/s nearby','Block animals with sharpened logs','+3 wood per hit · stronger bite','Mine faster · +3 stone per hit']
+const icons=()=>createIcons({icons:{Axe,Pickaxe,Logs,Mountain,Hammer,Flame,TentTree,Fence,RotateCw,Check,X,Zap,Pause,Play,Recycle,Heart,Skull,Swords,Backpack,ShieldPlus,Layers,BrickWall,DoorOpen,House,Eye,ArrowRight}})
+const symbols=['flame','tent-tree','fence','axe','pickaxe','layers','brick-wall','door-open','house']
+const descriptions=['Recover 4 energy/s nearby','Recover 8 energy/s nearby','Block animals with sharpened logs','+3 wood per hit · stronger bite','Mine faster · +3 stone per hit',
+  'Snap a 6 × 6 m floor to the grid','Seal a free foundation edge','Sliding entrance · V to use','Needs two walls or doors']
+const recipeCmd=i=>i>=5?i+10:i
 const control=(cmd,symbol,label,key)=>'<button data-cmd="'+cmd+'">'+icon(symbol)+'<span>'+label+'</span><kbd>'+key+'</kbd></button>'
 
 export function survival({Lab,view,data:d,project,notify,pause,save}){
@@ -28,12 +30,19 @@ export function survival({Lab,view,data:d,project,notify,pause,save}){
     <div id="fallen" hidden>
       <section class="glass">${icon('skull')}<h2>Fallen</h2><p></p><button class="mint" data-cmd="14"></button></section>
     </div>
+    <div id="homeTools" hidden>
+      <button class="glass" data-cmd="21">${icon('eye')}<span></span><kbd>H</kbd></button>
+      <button class="glass" data-cmd="19">${icon('door-open')}<span></span><kbd>V</kbd></button>
+    </div>
     <div id="craft" class="glass" hidden>
       <div class="row"><strong>Build & craft</strong><button data-cmd="menu" aria-label="Close">${icon('x')}</button></div>
-      ${recipes.map(([name,wood,stone],i)=>`<button data-cmd="${i}" class="recipe">
+      <div id="buildTabs"><button class="chosen" data-cmd="camp">Camp & tools</button><button data-cmd="base">Base</button></div>
+      ${recipes.map(([name,wood,stone],i)=>`<button data-cmd="${recipeCmd(i)}" class="recipe">
         ${icon(symbols[i])}<span>${name}<em>${descriptions[i]}</em></span>
         <span class="cost"><span>${icon('logs')}${wood}</span><span>${icon('mountain')}${stone}</span></span></button>`).join('')}
-      <button data-cmd="10" id="salvage">${icon('recycle')}<span></span></button>
+      <div id="baseGuide"></div>
+      <div id="salvageRow"><button data-cmd="10" id="salvage">${icon('recycle')}<span></span></button>
+        <button data-cmd="20" title="Next nearby piece" aria-label="Next nearby piece">${icon('arrow-right')}</button></div>
     </div>
     <button class="node" data-cmd="5">${icon('axe')}<span></span></button>
     <button class="node" data-cmd="6">${icon('pickaxe')}<span></span></button>`
@@ -47,7 +56,7 @@ export function survival({Lab,view,data:d,project,notify,pause,save}){
   icons()
   const menu=$('#craft'),status=$('#fieldStatus')
   const markers=[...field.querySelectorAll('.node')]
-  let paused=false,previous=-1,previousChips=0,lastEvent=-1,audio
+  let baseTab=false,paused=false,previous=-1,previousChips=0,lastEvent=-1,audio
   function sound(stone){
     if(localStorage.sound==='off'||!audio)return
     const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime
@@ -82,6 +91,11 @@ export function survival({Lab,view,data:d,project,notify,pause,save}){
   }
   function command(cmd){
     if(!d[100]&&+cmd!==14)return
+    if(cmd==='camp'||cmd==='base'){
+      baseTab=cmd==='base'
+      for(const b of menu.querySelectorAll('#buildTabs button'))b.classList.toggle('chosen',b.dataset.cmd===cmd)
+      return
+    }
     if(cmd==='pause'){pause(!paused);return}
     if(cmd==='menu'){
       if(d[79]>=0)Lab.Action(9)
@@ -90,7 +104,7 @@ export function survival({Lab,view,data:d,project,notify,pause,save}){
       return
     }
     const i=Number(cmd)
-    if(i===10&&!confirm('Dismantle the nearest structure and recover half its materials, rounded down?'))return
+    if(i===10&&!confirm('Dismantle '+Lab.DismantleLabel()+' and recover half its materials, rounded down?'))return
     if(i===5||i===6||i===11||i===12){
       if(window.AudioContext && localStorage.sound!=='off'){
         audio??=new AudioContext()
@@ -102,10 +116,10 @@ export function survival({Lab,view,data:d,project,notify,pause,save}){
     const error=Lab.Action(i)
     if(error){notify(error);return}
     if(i===12||i===11&&!d[104])growl(i===12)
-    if(i===13||i===14)save()
-    if(i!==3&&i!==4&&i!==10)menu.hidden=true
+    if(i===13||i===14||i===19)save()
+    if(i!==3&&i!==4&&i!==10&&i!==20)menu.hidden=true
     if(i===3||i===4||i===7||i===10){
-      notify(i===10?'Materials recovered':i===7?'Structure built':recipes[i][0]+' equipped')
+      notify(i===10?'Materials recovered':i===7?(recipes[d[79]]?.[0]||'Structure')+' built':recipes[i][0]+' equipped')
       save()
     }
   }
@@ -119,7 +133,7 @@ export function survival({Lab,view,data:d,project,notify,pause,save}){
       return true
     }
     if(code==='Escape'&&!menu.hidden){menu.hidden=true;return true}
-    let cmd=({KeyE:5,KeyF:6,KeyB:'menu',KeyQ:11,KeyG:12,KeyT:13})[code]
+    let cmd=({KeyE:5,KeyF:6,KeyB:'menu',KeyQ:11,KeyG:12,KeyT:13,KeyV:19,KeyH:21,Digit1:15,Digit2:16,Digit3:17,Digit4:18})[code]
     if(d[79]>=0)cmd=({KeyR:8,Enter:7,Escape:9})[code]??cmd
     else if(d[78]>=0&&code==='Escape')cmd=9
     if(cmd===undefined)return false
@@ -146,7 +160,7 @@ export function survival({Lab,view,data:d,project,notify,pause,save}){
     if(dead){
       menu.hidden=true
       $('#fallen p').textContent=(d[112]+d[113]?'Recover '+d[112]+' wood and '+d[113]+' stone from your pack. ':'')+'Your tools and remaining buildings are safe.'
-      $('#fallen button').textContent='Respawn at '+(d[123]?'shelter':'clearing')+' · Enter'
+      $('#fallen button').textContent='Respawn at '+(d[123]===2?'base':d[123]?'shelter':'clearing')+' · Enter'
     }
     bite.disabled=!!(d[104]||d[107]||d[125])
     bite.style.setProperty('--ready',(1-d[104]/.82)*100+'%')
@@ -183,6 +197,12 @@ export function survival({Lab,view,data:d,project,notify,pause,save}){
     $('#rest').textContent=d[77]?'Resting +'+d[77]+'/s':d[99]?'Cold night':d[5]<10?'Find sunfruit':''
     updateCombat()
     const active=d[78],plan=d[79]
+    $('#homeTools').hidden=plan>=0||(!d[130]&&!d[129])
+    const door=$('#homeTools [data-cmd="19"]')
+    door.hidden=d[126]<0
+    door.querySelector('span').textContent=(d[126]?'Close':'Open')+' door'
+    $('#homeTools [data-cmd="21"] span').textContent=d[129]?'Return to creature':'View base'
+    $('#placing [data-cmd="8"] span').textContent=plan===5?'Next site':plan===6||plan===7?'Next edge':'Rotate'
     if(previous>=0 && active<0)save()
     if(d[94]>previousChips)sound((active<0?previous:active)===1)
     previousChips=d[94]
@@ -193,7 +213,7 @@ export function survival({Lab,view,data:d,project,notify,pause,save}){
     for(let i=0;i<2;i++){
       const n=81+5*i,pin=markers[i],distance=d[n]
       const point=distance<=d[93]&&project(d[n+1],d[n+2],d[n+3])
-      pin.hidden=!!d[106]||plan>=0||!menu.hidden||!point||point[1]<86||point[1]>innerHeight-126||active>=0&&active!==i
+      pin.hidden=!!d[127]||!!d[129]||!!d[106]||plan>=0||!menu.hidden||!point||point[1]<86||point[1]>innerHeight-126||active>=0&&active!==i
       if(!pin.hidden){
         pin.style.left=Math.max(63,Math.min(innerWidth-63,point[0]))+'px'
         pin.style.top=point[1]+'px'
@@ -209,23 +229,29 @@ export function survival({Lab,view,data:d,project,notify,pause,save}){
     }
     if(plan>=0){
       const error=Lab.PlacementError()
-      message=error||recipes[plan][0]+' · Drag to aim'
+      message=error||recipes[plan][0]+(plan===5?' · Walk or cycle sites':plan===6||plan===7?' · R to switch edges':plan===8?' · R to turn the ridge':' · Drag to aim')
       $('#placing [data-cmd="7"]').disabled=!!error
       status.classList.toggle('blocked',!!error)
     }else status.classList.remove('blocked')
     if(!menu.hidden){
       for(const [i,[,wood,stone]] of recipes.entries()){
-        const btn=$('#craft [data-cmd="'+i+'"]')
-        const equipped=i>=3 && !!d[i+72]
+        const btn=$('#craft [data-cmd="'+recipeCmd(i)+'"]')
+        btn.hidden=baseTab!==(i>=5)
+        const equipped=(i===3||i===4) && !!d[i+72]
         btn.disabled=equipped||wood>d[73]||stone>d[74]
         btn.querySelector('em').textContent=equipped?'Equipped':descriptions[i]
       }
-      $('#salvage').hidden=d[91]<0
-      if(d[91]>=0)$('#salvage span').textContent='Dismantle '+recipes[d[91]][0].toLowerCase()
+      $('#baseGuide').hidden=!baseTab
+      $('#baseGuide').textContent=d[128]?'Enclosed · Warmth and respawn active':!d[127]?'Start with a foundation. Walk onto it to attach walls and a roof.':'Seal every outside edge and roof each room to create a warm respawn point.'
+      $('#salvageRow').hidden=d[91]<0
+      if(d[91]>=0)$('#salvage span').textContent='Dismantle '+Lab.DismantleLabel()
     }
     if(!paused&&plan<0&&d[106]&&active<0)
       message=d[103]>0?(d[108]?'Under siege · Draw it away':'Sprint out of the ring · Shift + WASD'):
-        d[125]?'Palisade blocks bites · Move around it':d[102]>d[118]?'Close in to bite or sprint away':d[104]>0?'Biting…':'Bite · Q'
+        d[125]?'Barrier blocks bites · Move around it':d[102]>d[118]?'Close in to bite or sprint away':d[104]>0?'Biting…':'Bite · Q'
+    if(!message&&d[129])message='Base view · Drag to orbit · H to return'
+    if(!message&&d[128])message='Enclosed · Warmth and respawn active'
+    if(!message&&d[127]&&menu.hidden)message='1 Floor　2 Wall　3 Door　4 Roof'
     if(!message&&d[99])message='Cold drains energy · Stay near a campfire or shelter'
     if(!message&&plan<0&&menu.hidden&&d[92]===0){
       message=d[73]>=4&&d[74]>=3?'Build your first campfire':'Campfire  ·  '+Math.min(4,d[73])+'/4 wood  ·  '+Math.min(3,d[74])+'/3 stone'

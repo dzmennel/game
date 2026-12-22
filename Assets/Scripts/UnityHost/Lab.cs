@@ -98,6 +98,7 @@ namespace Genesis
         void LoadWorld(World value)
         {
             world=value;
+            world.LoadDoors();
             lastEvent=world.EventNumber;
             beastRig=new Rig();
             accumulator=0;
@@ -262,8 +263,12 @@ namespace Genesis
             DrawFood();
             if(campRevision!=world.Revision)
             {
+                if(habitat.RefreshPlots())foliage.Upload(habitat.flora);
                 habitat.RefreshResources();
                 resources.Upload(habitat.resources);
+            }
+            if(campRevision!=world.Revision || campMesh.hiddenRoof!=world.Cutaway || campMesh.doorFrame!=world.DoorFrame)
+            {
                 campMesh.Rebuild(world);
                 buildings.Upload(campMesh.built);
                 campRevision=world.Revision;
@@ -291,13 +296,24 @@ namespace Genesis
             Shader.SetGlobalFloat("_GenesisTime",world.time);
             float size=a.gene.size;
             Vector3 target=new Vector3(-a.x+.42f*size*Mathf.Sin(a.yaw),
-                world.Height(a.x,a.z)+1.32f*size,a.z-.42f*size*Mathf.Cos(a.yaw));
+                world.SurfaceHeight(a.x,a.z)+1.32f*size,a.z-.42f*size*Mathf.Cos(a.yaw));
             bool fieldView=view==View.World;
             float combat=fieldView && world.Fighting?Mathf.SmoothStep(0,1,Mathf.InverseLerp(9,5.9f,world.EnemyDistance)):0;
             target+=new Vector3(a.x-world.hunt.beast.x,0,world.hunt.beast.z-a.z)*(.48f*combat);
-            float angle=fieldView?Mathf.Min(1.48f,pitch+.31f):pitch;
+            bool placing=fieldView && world.Blueprint>=World.Foundation;
+            bool inspect=fieldView && world.Exterior && !placing;
+            bool inside=fieldView && world.OnBase && !inspect;
+            if(placing || inspect)
+            {
+                var focus=placing?world.PreviewBuilding():world.CurrentTile;
+                if(focus!=null)target=Vector3.Lerp(target,new Vector3(-focus.x,3.45f,focus.z),placing?.53f:1);
+                target.y=3.45f;
+            }
+            float angle=fieldView?Mathf.Clamp(pitch+(placing?.73f:inside?.62f:.31f),.2f,1.43f):pitch;
+            float radius=placing?21:inspect?19:inside?16:fieldView?13f+2.6f*combat:8.45f;
+            scenery.SetFloat("_Scenery",inspect?0:1);
             Vector3 pos=target+new Vector3(-Mathf.Sin(yaw)*Mathf.Cos(angle),
-                Mathf.Sin(angle),Mathf.Cos(yaw)*Mathf.Cos(angle))*((fieldView?13f+2.6f*combat:8.45f)*zoom*size);
+                Mathf.Sin(angle),Mathf.Cos(yaw)*Mathf.Cos(angle))*(radius*zoom*(placing || inspect?1:size));
             pos.y=Mathf.Max(pos.y,.3f+world.Height(-pos.x,pos.z));
             lens.transform.position=pos;
             lens.transform.LookAt(target);

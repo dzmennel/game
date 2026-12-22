@@ -1,6 +1,6 @@
 # Genesis · Echoes of Life
 
-**1.6 — Ashmaw**
+**1.7 — Homestead**
 
 Choose **Survival** to gather wood and stone and defend your camp from a six-legged predator. Start in **Creature lab** to design a land animal with two to eight legs, or play **New life** to evolve a bioluminescent swimmer into a land descendant.
 
@@ -8,7 +8,28 @@ This English-language prototype includes predation, sharp teeth and visible bloo
 
 ## Play offline
 
-Download [Genesis 1.6](Releases/Genesis-1.6.zip), extract the archive and open `Genesis.html` in a recent desktop browser with WebGL 2, WebAssembly and local storage. The player includes the runtime, fonts and other assets. If your browser restricts local HTML, run `python -m http.server 3000 --bind 127.0.0.1` in the extracted folder and visit `http://127.0.0.1:3000/Genesis.html`.
+Download [Genesis 1.7](Releases/Genesis-1.7.zip), extract the archive and open `Genesis.html` in a recent desktop browser with WebGL 2, WebAssembly and local storage. The player includes the runtime, fonts and other assets. If your browser restricts local HTML, run `python -m http.server 3000 --bind 127.0.0.1` in the extracted folder and visit `http://127.0.0.1:3000/Genesis.html`.
+
+### Build your own base
+
+![A timber cabin built in Survival](Releases/Genesis-1.7-Homestead.jpg)
+
+Choose **Survival**, gather wood with **E** and stone with **F**, then press **B** and select **Base**. A one-room cabin with a door costs **21 wood and 10 stone**. In Unity, B switches the left panel between camp and base recipes.
+
+| Key | Piece | Wood | Stone | Placement |
+|---|---|---:|---:|---|
+| 1 | Foundation | 4 | 4 | Start on level ground or extend an existing floor |
+| 2 | Timber wall | 3 | 1 | Fills an unused edge |
+| 3 | Double door | 4 | 2 | Slides open with V |
+| 4 | Gable roof | 4 | 1 | Needs two walls or doors on this tile |
+
+1. Place a foundation in the starting clearing. The grid uses six-metre squares. Walk to another tile or press **R** to cycle sites. Clear trees and boulders first. Harvest sites stay dormant under a floor.
+2. Use **Enter** to confirm each green preview. From your foundation, fit one door and three walls. **R** cycles free edges. **Esc** cancels without spending resources.
+3. Add a roof. **R** turns the ridge before placement. Press **H** for an exterior view and again to return. The roof above you hides indoors. Walk up to a door and press **V** to open or close it. Stand clear when closing.
+4. For a larger hall, add foundations side by side, roof every tile and close the perimeter. The builder offers outside edges before shared edges. A closed room restores ten energy per second at rest and serves as a respawn point. Open doors and breaches expose connected rooms.
+5. Walls withstand ten hits and doors withstand eight. Repair damage with **T**. A roof falls when a breach leaves fewer than two supports. To remodel, use the arrow next to **Dismantle** to select a nearby piece. Remove dependent parts first.
+
+[See the inside](Releases/Genesis-1.7-Interior.jpg) · [See the lanterns at night](Releases/Genesis-1.7-Night.jpg)
 
 ### Surviving Ashmaw
 
@@ -20,7 +41,7 @@ Ashmaw patrols during daylight and gives chase within 6.5 metres. From 18:00 to 
 - **Bite** with **Q**. Your creature turns and snaps after a short wind-up. Stay in range until contact. A bite deals 26 damage, or 38 with the stone axe equipped. Killing Ashmaw restores up to 20 health and 30 energy and gives you 65 seconds before it returns.
 - **Defend the camp** by drawing Ashmaw away. A fire breaks after three hits, a shelter after five and a palisade after six. Each hit leaves visible damage. Press **T** within five metres to fully repair the nearest damaged structure for one wood and one stone.
 - **Heal** by eating sunfruit for eight health or resting at a fire or shelter when Ashmaw has stopped hunting.
-- **Respawn** with **Enter** at the newest surviving shelter or the starting clearing. You keep equipment and buildings. Half of each carried material, rounded down, drops in a pack. Move within 1.5 metres to recover supplies. Another drop merges with any outstanding pack up to capacity. You get ten seconds of protection unless you initiate combat.
+- **Respawn** with **Enter** on the newest enclosed foundation, then at a surviving shelter or the starting clearing if no base is sealed. You keep equipment and buildings. Half of each carried material, rounded down, drops in a pack. Move within 1.5 metres to recover supplies. Another drop merges with any outstanding pack up to capacity. You get ten seconds of protection unless you initiate combat.
 
 ### Your first camp
 
@@ -30,7 +51,7 @@ Ashmaw patrols during daylight and gives chase within 6.5 metres. From 18:00 to 
 2. Press **E** to chop a tree or **F** to mine a boulder. In the browser you can also click a marker or a toolbar button. Your creature approaches and swings automatically. Move or press the same action again to stop. Each hit costs two energy and gives two materials. After four hits the site recovers for 90 simulation seconds.
 3. In the browser, press **B** for **Build & craft**. Unity lists the recipes directly in the Survival panel. Choose **Campfire**. Drag the camera to aim or walk to a better spot. Press **R** to rotate in 45° steps. A green preview means the site is clear. Red means placement is blocked. Press **Enter** to build or **Esc** to cancel. Materials are spent on placement.
 4. Rest within four metres of a campfire or shelter. Between 18:00 and 06:00, exposure drains an extra 0.7 energy per second in Survival. Low energy limits sprinting and harvesting. Orange sunfruit restores 24 energy. You can always walk.
-5. To reclaim materials, stand within five metres and dismantle the nearest structure. You recover half of each cost rounded down. A world holds up to 32 structures.
+5. To reclaim materials, stand within five metres and dismantle the nearest structure. You recover half of each cost rounded down. A world holds up to 96 structures.
 
 | Recipe | Wood | Stone | Effect |
 |---|---:|---:|---|
@@ -99,6 +120,7 @@ The browser player uses .NET WebAssembly and Three.js. Unity and the browser sha
 
 - `Simulation/Survival.cs` handles harvest, costs, placement, rest and night exposure. `WorldGeneration/Habitat.cs` registers the resource sites in stable order. `WorldGeneration/CampMesh.cs` draws structures and animated effects.
 
+- `Simulation/BaseBuilding.cs` handles snapping, support and enclosure checks. `WorldGeneration/BaseMesh.cs` builds the floor, walls, doors and roof from timber, stone and metal parts.
 - `Simulation/Hunt.cs` handles patrols, attacks, damage, repairs, death and recovery.
 - `Primordial/Swimming.cs` steps the ocean. `CellMesh.cs` integrates the turning and swimming waves along the spine and articulates the fins, gills and jaws. `Pond.cs` handles generation, evolution and save validation.
 - Land motion uses Y up and Z forward. `Animation/Rig.cs` calculates planted contacts, two-bone inverse kinematics, slope alignment, spine flexion, feeding and tail lag. `CreatureEditor/BioMesh.cs` builds the skin around the pose.
@@ -117,7 +139,7 @@ npm test
 
 Run `npm run dev` for development. Restart after C# changes. The build outputs `Web/dist` and the portable `Builds/Genesis.html`. The latter includes licenses for the runtime, Three.js, Lucide and fonts.
 
-The browser tests use Chromium at `/usr/bin/chromium`. Set `CHROMIUM` to override the executable. Playwright serves only the bundled HTML and rejects other network requests. The cloud browser restricts direct file access. The Survival test gathers both resources, places a campfire and reloads the camp. The combat test stages encounters from a saved world, then uses the player controls to roar, attack, defeat Ashmaw, repair a palisade and locate a dropped pack after respawning. The render test holds the camera, pose and base color fixed, compares pixels for all three patterns, restores the first appearance and verifies zoom while swimming.
+The browser tests use Chromium at `/usr/bin/chromium`. Set `CHROMIUM` to override the executable. Playwright serves only the bundled HTML and rejects other network requests. The cloud browser restricts direct file access. The Survival test gathers both resources, places a campfire and reloads the camp. The base test supplies the starting materials, assembles a cabin through the controls and reloads an open door. The combat test stages encounters from a saved world, then uses the player controls to roar, attack, defeat Ashmaw, repair a palisade and locate a dropped pack after respawning. The render test holds the camera, pose and base color fixed, compares pixels for all three patterns, restores the first appearance and verifies zoom while swimming.
 
 ### Unity and Windows
 
@@ -129,6 +151,6 @@ Open the project in an activated Unity 6000.7.1f1 editor with Windows Build Supp
 
 ## Verification and limits
 
-Ten .NET suites cover movement, simulation, genetics, body geometry, terrain, gathering, building, combat, pack recovery, saves, the ocean campaign on all difficulties and swimming geometry. Mesh tests check that skin coordinates stay fixed during gait changes, jaw motion and swimming. The Unity runtime C# has also been compiled against UnityEngine 2021.3.33 references. Unity 6.7 import, editor scripts, shaders, JsonUtility, the Windows player and Unity Profiler require the Unity editor and remain unverified. Target hardware frame rate has not been measured.
+Eleven .NET suites cover movement, simulation, genetics, body geometry, terrain, gathering, building, combat, pack recovery, saves, the ocean campaign on all difficulties and swimming geometry. Mesh tests check that skin coordinates stay fixed during gait changes, jaw motion and swimming. The Unity runtime C# has also been compiled against UnityEngine 2021.3.33 references. Unity 6.7 import, editor scripts, shaders, JsonUtility, the Windows player and Unity Profiler require the Unity editor and remain unverified. Target hardware frame rate has not been measured.
 
-The ocean is a short playable stage. The transition to land uses the lab. Later epochs, autonomous reproduction among land grazers and juvenile land animals are outside this build. Small pebbles and distant tree silhouettes are decorative. Only palisades block travel. There is one land predator. Its pursuit uses direct steering and it attacks structures in its path. Extreme proportions and tight turns can still cause limbs to overlap.
+The ocean is a short playable stage. The transition to land uses the lab. Later epochs, autonomous reproduction among land grazers and juvenile land animals are outside this build. Small pebbles and distant tree silhouettes are decorative. Palisades, walls and closed doors block travel. Base building supports one storey on a fixed grid. There is one land predator. Its pursuit uses direct steering and it attacks structures in its path. Extreme proportions and tight turns can still cause limbs to overlap.

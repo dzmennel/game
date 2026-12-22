@@ -33,10 +33,14 @@ public static partial class Lab
             case 12:return W.Roar();
             case 13:return W.Repair();
             case 14:W.Respawn();rigs[0]=new Rig();break;
-            default:return W.Select(index);
+            case 19:return W.ToggleDoor();
+            case 20:W.NextSalvage();break;
+            case 21:W.ToggleView();break;
+            default:return W.Select(index>=15?index-10:index);
         }
         return "";
     }
+    [JSExport] public static string DismantleLabel()=>W.PartLabel(W.Nearby());
     [JSExport] public static string PlacementError() => W.PlacementError();
     [JSExport] public static string Recipe(int i) => World.Recipes[i]+"|"+World.WoodCost[i]+"|"+World.StoneCost[i];
 
@@ -45,8 +49,12 @@ public static partial class Lab
         var c=W.camp;
         if(revision!=W.Revision)
         {
+            if(habitat.RefreshPlots())Draw(-1,habitat.flora);
             habitat.RefreshResources();
             Draw(-3,habitat.resources);
+        }
+        if(revision!=W.Revision || campMesh.hiddenRoof!=W.Cutaway || campMesh.doorFrame!=W.DoorFrame)
+        {
             campMesh.Rebuild(W);
             Draw(-4,campMesh.built);
             revision=W.Revision;
@@ -99,9 +107,9 @@ public static partial class Lab
         info[100]=h.health; info[101]=h.vitality; info[102]=W.EnemyDistance;
         info[103]=h.windup;info[104]=h.bite;info[105]=h.hurt;
         info[106]=W.Fighting?1:0;info[107]=h.absent;info[108]=h.siege?1:0;
-        info[109]=enemy.x;info[110]=W.Height(enemy.x,enemy.z)+2.44f;info[111]=enemy.z;
+        info[109]=enemy.x;info[110]=W.SurfaceHeight(enemy.x,enemy.z)+2.44f;info[111]=enemy.z;
         info[112]=h.packWood;info[113]=h.packStone;
-        info[114]=h.packX;info[115]=W.Height(h.packX,h.packZ)+1.85f;info[116]=h.packZ;
+        info[114]=h.packX;info[115]=W.SurfaceHeight(h.packX,h.packZ)+1.85f;info[116]=h.packZ;
         info[117]=W.EventNumber;info[118]=W.ReachBite;info[119]=h.grace;
         int repair=W.RepairTarget();
         info[120]=repair<0?-1:c.buildings[repair].kind;
@@ -109,6 +117,19 @@ public static partial class Lab
         info[122]=h.kills;
         info[123]=0;
         foreach(var b in c.buildings)if(b.kind==1)info[123]=1;
+        if(W.Fallen && W.Home()!=null)info[123]=2;
+        var door=W.NearbyDoor();
+        info[126]=door==null?-1:door.open?1:0;
+        info[127]=W.OnBase?1:0;
+        info[128]=W.Indoors?1:0;
+        info[129]=W.Exterior?1:0;
+        info[130]=0;
+        foreach(var b in c.buildings)if(b.kind==World.Foundation)info[130]++;
+        var focus=W.Blueprint>=World.Foundation?W.PreviewBuilding():W.CurrentTile;
+        info[131]=focus?.x??Player.x; info[132]=focus?.z??Player.z;
+        info[133]=door?.x??0;
+        info[134]=door?.z??0;
+        info[135]=door?.yaw??0;
         info[124]=h.cooldown;info[125]=W.Fighting && W.BiteBlocked?1:0;
     }
 }

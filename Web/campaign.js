@@ -79,7 +79,7 @@ export function createCampaign({Lab,sea,canvas,notify,enterLab}){
           ${action('seaOptions','settings','Settings')}
         </div>
       </div>
-      <div id="seaVersion">ASHMAW　/　1.6</div>
+      <div id="seaVersion">HOMESTEAD　/　1.7</div>
       <div id="seaModal" hidden></div>`
     $('#sSound').onclick=()=>{
       sound=!sound

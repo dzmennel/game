@@ -4,7 +4,7 @@ namespace Genesis
 {
     // One static mesh per camp and a small separate batch for fire, impact
     // debris and construction previews. Both hosts use the same geometry.
-    public sealed class CampMesh
+    public sealed partial class CampMesh
     {
         public readonly Geometry built=new Geometry(), effects=new Geometry(), ghost=new Geometry();
         static readonly V Up=new V(0,1,0), X=new V(1,0,0), Z=new V(0,0,1);
@@ -30,12 +30,17 @@ namespace Genesis
             Pole(a-u,a,r*.87f,Cut);
             Pole(b,b+u,r*.87f,Cut);
         }
+        public Building hiddenRoof;
+        public int doorFrame;
         public void Rebuild(World w)
         {
+            hiddenRoof=w.Cutaway;
+            doorFrame=w.DoorFrame;
             g=built;
             g.Clear();
             foreach(var b in w.camp.buildings)
             {
+                if(b.kind==World.Roof && hiddenRoof!=null && hiddenRoof.x==b.x && hiddenRoof.z==b.z)continue;
                 int first=g.count;
                 Structure(w,b);
                 float damage=(float)b.damage/Building.Strength(b.kind);
@@ -50,7 +55,7 @@ namespace Genesis
             }
             for(int i=0;i<w.sites.Count;i++)
             {
-                if(w.camp.cooldown[i]<=0)continue;
+                if(w.camp.cooldown[i]<=0 || w.CoveredSite(i))continue;
                 var n=w.sites[i];
                 if(n.stone)
                     for(int j=0;j<6;j++)
@@ -63,6 +68,7 @@ namespace Genesis
             origin=new V(b.x,w.Height(b.x,b.z),b.z);
             front=new V(Sin(b.yaw),0,Cos(b.yaw));
             right=V.Cross(Up,front);
+            if(b.kind>=World.Foundation){Module(b);return;}
             if(b.kind==0)
             {
                 for(int j=0;j<11;j++)
@@ -131,8 +137,8 @@ namespace Genesis
             for(int i=0;i<36;i++)
             {
                 V a=p+Radial(i*.174533f)*r,b=p+Radial((i+.89f)*.174533f)*r;
-                a.y=w.Height(a.x,a.z)+.065f;
-                b.y=w.Height(b.x,b.z)+.065f;
+                a.y=w.SurfaceHeight(a.x,a.z)+.065f;
+                b.y=w.SurfaceHeight(b.x,b.z)+.065f;
                 Pole(a,b,.024f,tint,1,4);
             }
         }
@@ -156,6 +162,15 @@ namespace Genesis
             g=effects;
             foreach(var b in w.camp.buildings)
             {
+                if(b.kind==World.Door)
+                {
+                    var normal=new V(Sin(b.yaw),0,Cos(b.yaw));
+                    for(int sign=-1;sign<=1;sign+=2)
+                    {
+                        var lamp=new V(b.x,World.Deck+2.48f,b.z)+normal*.45f+V.Cross(Up,normal)*(2.52f*sign);
+                        Pole(lamp-Up*.153f,lamp+Up*.16f,.144f,Sin(t*7+sign)>.2f?0xffdc80:0xffba54,1,6);
+                    }
+                }
                 if(b.kind!=0)continue;
                 var p=new V(b.x,w.Height(b.x,b.z),b.z);
                 for(int i=0;i<9;i++)
@@ -179,13 +194,13 @@ namespace Genesis
                 for(int i=0;i<12;i++)
                 {
                     V edge=target+Radial(i*.523599f)*radius;
-                    edge.y=w.Height(edge.x,edge.z);
+                    edge.y=w.SurfaceHeight(edge.x,edge.z);
                     Pole(edge,edge+Up*(.12f+.25f*h.windup),.044f,0xff382a,.04f,4);
                 }
             }
             if(h.HasPack)
             {
-                V p=new V(h.packX,w.Height(h.packX,h.packZ)+.33f,h.packZ);
+                V p=new V(h.packX,w.SurfaceHeight(h.packX,h.packZ)+.33f,h.packZ);
                 g.Oval(p,X*.44f,Up*.34f,Z*.34f,0x985032);
                 g.Oval(p+Up*.13f,X*.45f,Up*.09f,Z*.35f,0xffc15e);
                 Pole(p,p+Up*1.6f,.027f,0xffc965,.18f);

@@ -76,7 +76,7 @@ try{
   await tick(6)
   assert.ok(await page.isVisible('#repair'))
   assert.ok(await page.isDisabled('#belt [data-cmd="11"]'))
-  assert.match(await page.textContent('#fieldStatus'),/Palisade blocks bites/)
+  assert.match(await page.textContent('#fieldStatus'),/Barrier blocks bites/)
   await shot('Siege')
   await page.keyboard.press('t')
   await tick()

@@ -8,7 +8,24 @@ namespace Genesis
     {
         public Geometry ground = new Geometry(), flora = new Geometry();
         public Geometry resources=new Geometry();
-        int[] original;
+        int[] original, wild;
+        int floorRevision;
+
+        public bool RefreshPlots()
+        {
+            if(floorRevision==world.FloorRevision)return false;
+            floorRevision=world.FloorRevision;
+            // Keep the seed geometry intact so vegetation returns on dismantling.
+            flora.indexCount=0;
+            var v=flora.vertices;
+            for(int i=0;i<wild.Length;i+=3)
+            {
+                int k=wild[i]*3;
+                if(world.FloorAt(v[k],v[k+2])!=null)continue;
+                flora.Tri(wild[i],wild[i+1],wild[i+2]);
+            }
+            return true;
+        }
         void EnterDeposit(V p,float radius,bool stone)
         {
             world.sites.Add(new Deposit {point=p,radius=radius,stone=stone,start=resources.indexCount});
@@ -77,6 +94,10 @@ namespace Genesis
                 if(i%2==0) Tree(p,4.7f+Rand()*2.2f);
                 else Pebble(p,.96f+Rand()*.5f);
             }
+            wild=(int[])flora.indices.Clone();
+            Array.Resize(ref wild,flora.indexCount);
+            floorRevision=-1;
+            RefreshPlots();
             original=(int[])resources.indices.Clone();
             RefreshResources();
         }
