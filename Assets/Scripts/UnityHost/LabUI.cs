@@ -44,7 +44,8 @@ namespace Genesis
 
         void OnApplicationQuit()
         {
-            if (world!=null) Save(1);
+            if(stage==Stage.Lab && world!=null) Save(1);
+            if(stage==Stage.Ocean && ocean!=null && !ocean.dead) SaveOcean(false);
         }
 
         void Notify(string text)
@@ -190,7 +191,7 @@ namespace Genesis
 
         void OnGUI()
         {
-            if(world==null) return;
+            if(lens==null) return;
             if(label==null)
             {
                 label=new GUIStyle(GUIStyle.none){ clipping=TextClipping.Clip,richText=false };
@@ -199,22 +200,28 @@ namespace Genesis
             var old=GUI.matrix;
             float s=Scale, width=Screen.width/s, height=Screen.height/s;
             GUI.matrix=Matrix4x4.Scale(new Vector3(s,s,1));
+            if(stage!=Stage.Lab)
+            {
+                OceanGUI(width,height);
+                GUI.matrix=old;
+                return;
+            }
             Keyboard();
 
             GUI.enabled=!menu;
             Box(16,16,width-32,66,Panel,14);
-            Text(38,24,178,29,"G E N E S I S",21,White,true);
-            Text(39,51,170,17,"ECHOES OF LIFE",11,Mint,true);
+            if(Button(30,29,169,40,T("<  Hoofdmenu","<  Main menu")))
+            {
+                Save(1);
+                ShowTitle();
+                GUI.matrix=old;
+                return;
+            }
             if(Button(217,29,150,40,T("Wezeneditor","Creature editor"),view==View.Editor)) SwitchTo(View.Editor);
             if(Button(377,29,115,40,T("Wereld","World"),view==View.World)) SwitchTo(View.World);
             if(Button(502,29,140,40,T("Afstamming","Lineage"),view==View.Lineage)) SwitchTo(View.Lineage);
             if(Button(652,29,86,40,"Lab",view==View.Lab)) SwitchTo(View.Lab);
-            if(Button(width-423,29,58,40,T("NL","EN")))
-            {
-                english=!english;
-                PlayerPrefs.SetInt("Genesis.en",english?1:0);
-                PlayerPrefs.Save();
-            }
+            if(Button(width-423,29,58,40,T("NL","EN"))) SetLanguage(!english);
             if(Button(width-355,29,137,40,T("Opslaan","Save"))) Save(0);
             if(Button(width-208,29,175,40,T("Wereldbeheer","Manage worlds"))) ToggleMenu();
 

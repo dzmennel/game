@@ -1,5 +1,7 @@
 import {execFileSync} from 'node:child_process'
 import {cpSync,rmSync,readFileSync,writeFileSync} from 'node:fs'
+// Discard stale fingerprinted runtime modules before bundling the player.
+rmSync('obj/player/wwwroot/_framework',{recursive:true,force:true})
 execFileSync('dotnet',['publish','Lab.csproj','-c','Release','-o','obj/player'],{stdio:'inherit'})
 rmSync('public/_framework',{recursive:true,force:true})
 cpSync('obj/player/wwwroot/_framework','public/_framework',{recursive:true,filter:p=>!/[.](br|gz)$/.test(p)})

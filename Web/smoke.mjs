@@ -30,6 +30,7 @@ try{
   const upload=async snapshot=>{
     await page.setInputFiles('#file',{name:'sample.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(snapshot))})
   }
+  await click('#goLab')
   await click('#pause')
   await page.screenshot({path:'../Builds/Genesis.png'})
   await click('#legs button:nth-child(3)')
@@ -139,6 +140,7 @@ try{
   assert.equal((await save()).world.seed,-42)
   await page.reload()
   await page.waitForSelector('#loading',{state:'detached'})
+  await click('#goLab')
   assert.equal((await save()).world.seed,-42)
   assert.deepEqual(errors,[])
   console.log('PASS offline bundle, language, movement, single step, feet, night, seed and autosave')

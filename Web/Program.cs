@@ -8,6 +8,7 @@ using Genesis;
 
 [JsonSourceGenerationOptions(IncludeFields=true)]
 [JsonSerializable(typeof(Snapshot))]
+[JsonSerializable(typeof(Ocean))]
 [JsonSerializable(typeof(Gene))]
 internal partial class LabJson : JsonSerializerContext { }
 

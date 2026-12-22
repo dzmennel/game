@@ -1,12 +1,24 @@
 # Genesis · Echoes of Life
 
-**Technology Demonstrator 1.1 — Afstamming**
+**Technology Demonstrator 1.2 — Microkosmos**
 
-Ontwerp een landdier, bekijk zijn bewegingen en kies hoe de volgende generatie eruitziet. De wereld bevat een weide, een rivier, 45 voedselplekken en zeven andere grazers.
+Begin als een zwemmende cel en kies vier mutaties. Of open direct het wezenlab. Ontwerp een landdier, bekijk zijn bewegingen en kies hoe de volgende generatie eruitziet. De wereld bevat een weide, een rivier, 45 voedselplekken en zeven andere grazers.
 
 ## Spelen
 
-Download [Genesis 1.1 voor de browser](Releases/Genesis-1.1.zip). Pak het archief uit en open `Genesis.html` in een recente desktopbrowser met WebGL 2, WebAssembly en lokale opslag. Het bestand bevat alle middelen die het spel nodig heeft. Als je browser lokale bestanden blokkeert, voer je in de uitgepakte map `python -m http.server 3000 --bind 127.0.0.1` uit en ga je naar `http://127.0.0.1:3000/Genesis.html`.
+Download [Genesis 1.2 voor de browser](Releases/Genesis-1.2.zip). Pak het archief uit en open `Genesis.html` in een recente desktopbrowser met WebGL 2, WebAssembly en lokale opslag. Het bestand bevat alle middelen die het spel nodig heeft. Als je browser lokale bestanden blokkeert, voer je in de uitgepakte map `python -m http.server 3000 --bind 127.0.0.1` uit en ga je naar `http://127.0.0.1:3000/Genesis.html`.
+
+### Microkosmos
+
+1. Kies **Nieuw leven**, een wereldseed en een moeilijkheidsgraad. Met dezelfde seed en moeilijkheidsgraad krijg je dezelfde beginsituatie.
+2. Houd **D** of **→** ingedrukt om de eerste vijf gouden sporen te eten. Zwem met WASD of de pijltjestoetsen. Shift verbruikt energie om te versnellen. In de browser kun je ook met de muis of je vinger de richting aanwijzen en vasthouden.
+3. Een spore levert één biomassa op, een paarse grazer twee. De vijf rode jagers zoeken zelf prooien. Op de kaart in de browser zie je de jagers, sporen en je eigen positie. Je cel groeit bij iedere maaltijd.
+4. Bij 5, 12, 21 en 32 biomassa kies je een aanpassing. Een zweepstaart verhoogt de snelheid, pantser dempt schade, een filter vergroot je bereik en fotosynthese herstelt leven en energie. Elke keuze geeft je ook een jong dat meehelpt voedsel te zoeken.
+5. Na de vierde mutatie kun je een landdier meenemen naar het lab. Pantser en filters bepalen het aantal poten. De vier eigenschappen bepalen de verhoudingen en de vaakst gekozen eigenschap bepaalt de kleur. In de browser pas je het huidige ontwerp aan en kun je dit ongedaan maken. In Unity begint de afstammeling in een nieuwe labwereld met de oceaanseed. Bewaar je oude labwereld eerst handmatig als je die wilt houden.
+
+Met **Esc** of **P** pauzeer je de oceaan. Sla handmatig op via het pauzemenu of **Ctrl+S**. **Doorgaan** opent het laatste automatische controlepunt. De oceaan bewaart je voortgang bij de start, rond mutaties en elke 20 seconden speeltijd. Bij verlies blijft je laatste controlepunt staan. **Nieuw leven** overschrijft alleen de automatische oceaanopslag.
+
+### Wezenlab
 
 | Besturing | Actie |
 |---|---|
@@ -33,11 +45,13 @@ Download [Genesis 1.1 voor de browser](Releases/Genesis-1.1.zip). Pak het archie
 
 ## Spelstanden
 
-Handmatig opslaan en automatisch opslaan hebben aparte plaatsen. Automatisch opslaan gebeurt elke 45 seconden tijdens het spelen en bij normaal afsluiten. De automatische spelstand wordt bij de volgende start geladen.
+De oceaan en het lab hebben elk een aparte handmatige en automatische opslag. In het lab wordt de automatische spelstand geladen zodra je het lab opent. Automatisch opslaan gebeurt elke 45 seconden tijdens het spelen en bij normaal afsluiten.
 
-De browser gebruikt lokale opslag per browserprofiel en herkomst. Gebruik **Instellingen → Exporteren** voordat je van apparaat, bestandslocatie of poort wisselt. Import accepteert een geldig Genesis-JSON-bestand tot 1 MB. Unity gebruikt `Application.persistentDataPath`, controleert de tijdelijke JSON vóór vervanging en houdt reservekopieën bij.
+De browser gebruikt lokale opslag per browserprofiel en herkomst. Gebruik voor het lab **Instellingen → Exporteren** voordat je van apparaat, bestandslocatie of poort wisselt. De oceaan heeft alleen lokale spelstanden. Import in het lab accepteert een geldig Genesis-JSON-bestand tot 1 MB. Unity gebruikt `Application.persistentDataPath`, controleert de tijdelijke JSON vóór vervanging en houdt reservekopieën bij.
 
 ## Ontwikkelen
+
+De oceaan gebruikt een XY-speelvlak. In `Primordial` verzorgt `Pond.cs` de wereldgeneratie, mutaties en validatie van spelstanden, `Swimming.cs` de simulatie en `CellMesh.cs` de geanimeerde lichamen. De browser en Unity gebruiken dezelfde C#-code en eigen renderers.
 
 De gedeelde C#-code in `Assets/Scripts` bevat de simulatie, de genetica, de wereldgeneratie, de lichaamsgeometrie en de animatie. `Core` gebruikt Y omhoog en Z vooruit. `Animation/Rig.cs` berekent per dier de stapfasen, tweedelige IK, ademhaling, blik en staart. `CreatureEditor/BioMesh.cs` bouwt de oppervlakken uit de pose. `Genetics/Inheritance.cs` houdt de toevalsreeks voor overerving gescheiden van die voor handmatige mutaties. Voorvertoningen gebruiken een apart skelet. De tijdelijke pose wordt na laden opnieuw berekend.
 
@@ -67,6 +81,6 @@ Open de projectmap in een geactiveerde Unity 6000.7.1f1-editor met Windows Build
 
 ## Grenzen en verificatie
 
-De zes .NET-testgroepen behandelen beweging, simulatie, genetica, geometrie, terrein en opslag. De Unity-runtimecode is apart gecompileerd tegen UnityEngine-referenties 2021.3.33. **Unity 6.7-import, editorcode, shaders, JsonUtility, Windows-speler en Unity Profiler zijn nog niet gecontroleerd.** De vereiste Unity-editor ontbreekt in de cloudomgeving. Het doel van 60 fps is nog niet op de doelhardware gemeten.
+De acht .NET-testgroepen behandelen beweging, simulatie, genetica, geometrie, terrein, opslag, de oceaancampagne op alle moeilijkheidsgraden en de animatie van de cellen. De Unity-runtimecode is apart gecompileerd tegen UnityEngine-referenties 2021.3.33. **Unity 6.7-import, editorcode, shaders, JsonUtility, Windows-speler en Unity Profiler zijn nog niet gecontroleerd.** De vereiste Unity-editor ontbreekt in de cloudomgeving. Het doel van 60 fps is nog niet op de doelhardware gemeten.
 
-Dit laboratorium ondersteunt één familie van landdieren met twee tot acht poten. Snelle bochten en extreme verhoudingen kunnen nog overlap veroorzaken. Bomen en stenen zijn decoratief. De speler kiest een volwassen opvolger. Dracht, opgroeiende jongen en autonome voortplanting van de grazers zijn nog niet gesimuleerd. De microscopische campagne en latere tijdperken staan buiten deze versie.
+Dit laboratorium ondersteunt één familie van landdieren met twee tot acht poten. Snelle bochten en extreme verhoudingen kunnen nog overlap veroorzaken. Bomen en stenen zijn decoratief. De speler kiest een volwassen opvolger. Dracht, opgroeiende jongen en autonome voortplanting van de grazers zijn nog niet gesimuleerd. De microscopische fase is een korte speelbare proef. De overgang naar land gaat via het lab. De volgende tijdperken zijn nog niet uitgewerkt.

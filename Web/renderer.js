@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {createOceanView} from './oceanView'
 
 export async function start(canvas) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true})
@@ -60,17 +61,19 @@ export async function start(canvas) {
       #include <opaque_fragment>`)
   }
   const bones=new T.MeshBasicMaterial({vertexColors:true,depthTest:false,depthWrite:false})
+  const sea=createOceanView(renderer)
   const meshes={}, data=new Float32Array(73)
   const bytes=a=>new Uint8Array(a.buffer,a.byteOffset,a.byteLength)
   function mesh(id,positions,colors,indices) {
     let obj=meshes[id]
     if(!obj){
-      obj=meshes[id]=new T.Mesh(new T.BufferGeometry(),id===8?bones:id<0?terrain:skin)
+      obj=meshes[id]=new T.Mesh(new T.BufferGeometry(),id>=10?sea.material:id===8?bones:id<0?terrain:skin)
       obj.frustumCulled=false
       obj.castShadow=id!==-2&&id!==8
       obj.renderOrder=id===8?10:0
       obj.receiveShadow=true
-      if(id===9) studio.add(obj)
+      if(id>=10) sea.add(obj,id-10)
+      else if(id===9) studio.add(obj)
       else scene.add(obj)
     }
     let g=obj.geometry
@@ -92,7 +95,7 @@ export async function start(canvas) {
   const url=new URL('./_framework/dotnet.js',location.href).href
   const {dotnet}=globalThis.genesisOffline ?? await import(/* @vite-ignore */url)
   const runtime=await dotnet.create()
-  runtime.setModuleImports('renderer',{mesh,state:frame=>frame.copyTo(bytes(data))})
+  runtime.setModuleImports('renderer',{mesh,reef:frame=>frame.copyTo(bytes(sea.data)),state:frame=>frame.copyTo(bytes(data))})
   const {Lab}=await runtime.getAssemblyExports('Lab.dll')
   const studio=new T.Scene()
   const key=new T.DirectionalLight(0xfff3df,2.6)
@@ -194,5 +197,5 @@ export async function start(canvas) {
     sky.position.copy(camera.position)
     renderer.render(scene,camera)
   }
-  return {Lab,view,data,render,resize,portrait,resetFood,stats:renderer.info.render}
+  return {sea,Lab,view,data,render,resize,portrait,resetFood,stats:renderer.info.render}
 }

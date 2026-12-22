@@ -1,9 +1,10 @@
-import {createIcons,Dna,Earth,Activity,Save,Settings,Pencil,Undo2,Redo2,Bone,Palette,Dices,Sun,Moon,Maximize,RotateCcw,Pause,Play,Mouse,Check,GitFork,History,ChevronLeft,ChevronRight,ArrowRight,StepForward} from 'lucide'
+import {createIcons,House,Dna,Earth,Activity,Save,Settings,Pencil,Undo2,Redo2,Bone,Palette,Dices,Sun,Moon,Maximize,RotateCcw,Pause,Play,Mouse,Check,GitFork,History,ChevronLeft,ChevronRight,ArrowRight,StepForward} from 'lucide'
 import {createLineage} from './lineage'
+import {createCampaign} from './campaign'
 import {start} from './renderer'
 
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
-const icons=()=>createIcons({icons:{Dna,Earth,Activity,Save,Settings,Pencil,Undo2,Redo2,Bone,Palette,Dices,Sun,Moon,Maximize,RotateCcw,Pause,Play,Mouse,Check,GitFork,History,ChevronLeft,ChevronRight,ArrowRight,StepForward}})
+const icons=()=>createIcons({icons:{House,Dna,Earth,Activity,Save,Settings,Pencil,Undo2,Redo2,Bone,Palette,Dices,Sun,Moon,Maximize,RotateCcw,Pause,Play,Mouse,Check,GitFork,History,ChevronLeft,ChevronRight,ArrowRight,StepForward}})
 const canvas=$('#world'),dialog=$('#dialog')
 let en=localStorage.lang==='en',timer
 const tr=s=>s.split('|')[en?1:0]
@@ -20,7 +21,8 @@ $('#traits').innerHTML=Object.entries(traits).map(([id,t])=>`<label><div class="
 $('#colors').innerHTML=colors.map((c,i)=>`<button style="--swatch:#${c}" data-tip="${names[i]}"><i data-lucide="check"></i></button>`).join('')
 icons()
 async function init(){
-  const {Lab,view,data,render,resize,portrait,resetFood,stats}=await start(canvas)
+  const {Lab,view,data,render,resize,portrait,resetFood,stats,sea}=await start(canvas)
+  let inLab=false, labLoaded=false
   let mode='editor',title='Lumira',seed,gene,paused=false,rate=1,gait=0,dirty=true,repaint=true
   let last=performance.now(),sample=last,frames=0,fps=0,lastFood=-1
   const past=[],future=[],keys=new Set()
@@ -255,7 +257,7 @@ async function init(){
   }
   $('#settings').onclick=settings
   addEventListener('keydown',e=>{
-    if(dialog.open||e.ctrlKey||e.metaKey||e.altKey)return
+    if(!inLab||dialog.open||e.ctrlKey||e.metaKey||e.altKey)return
     if(e.code==='Space')e.preventDefault()
     if(e.repeat)return
     if(e.code==='Escape')settings()
@@ -272,14 +274,14 @@ async function init(){
   addEventListener('blur',()=>keys.clear())
   addEventListener('resize',()=>repaint=true)
   canvas.oncontextmenu=e=>e.preventDefault()
-  canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+  canvas.onpointerdown=e=>inLab&&canvas.setPointerCapture(e.pointerId)
   canvas.onpointermove=e=>{
-    if(!canvas.hasPointerCapture(e.pointerId))return
+    if(!inLab||!canvas.hasPointerCapture(e.pointerId))return
     view.yaw-=e.movementX*.007
     view.pitch=Math.max(-.08,Math.min(1.45,view.pitch+e.movementY*.006))
     repaint=true
   }
-  canvas.onwheel=e=>{view.zoom=Math.min(3,Math.max(.45,view.zoom*Math.exp(e.deltaY*.001)));repaint=true}
+  canvas.onwheel=e=>{if(!inLab)return;view.zoom=Math.min(3,Math.max(.45,view.zoom*Math.exp(e.deltaY*.001)));repaint=true}
   const key=s=>Number(keys.has(s))
   function updateHUD(){
     const hour=Math.floor(data[4]*1440)
@@ -323,6 +325,11 @@ async function init(){
   function frame(now){
     const dt=Math.min(.12,(now-last)/1000)
     last=now
+    if(!inLab){
+      campaign.frame(dt,now/1000)
+      requestAnimationFrame(frame)
+      return
+    }
     const f=key('KeyW')-key('KeyS'),r=key('KeyD')-key('KeyA')
     const c=Math.cos(view.yaw),s=Math.sin(view.yaw),len=Math.max(1,Math.hypot(r,f))
     const running=(!paused||mode==='lineage')&&!dialog.open
@@ -346,15 +353,37 @@ async function init(){
     }
     requestAnimationFrame(frame)
   }
-  const auto=localStorage.getItem('genesis.auto')
-  if(!auto||!load(auto))load()
+  const campaign=createCampaign({Lab,sea,canvas,tr,notify,
+    language(){
+      en=!en
+      localStorage.lang=en?'en':'nl'
+      translate()
+    },
+    enterLab(design){
+      inLab=true
+      $('#lab').hidden=false
+      if(!labLoaded){
+        const auto=localStorage.getItem('genesis.auto')
+        if(!auto||!load(auto))load()
+        labLoaded=true
+      }
+      switchMode('editor')
+      if(design)edit(design)
+      view.offset=innerWidth<740?0:$('#editor').offsetWidth/2+14
+      dirty=repaint=true
+    }
+  })
+  $('#home').onclick=()=>{
+    keys.clear()
+    store('genesis.auto')
+    inLab=false
+    $('#lab').hidden=true
+    campaign.home()
+  }
   translate()
-  view.offset=innerWidth<740?0:$('#editor').offsetWidth/2+14
-  updateHUD()
-  render()
   $('#loading').remove()
-  setInterval(()=>{if(!dialog.open)store('genesis.auto')},45000)
-  addEventListener('pagehide',()=>store('genesis.auto'))
+  setInterval(()=>{if(inLab&&!dialog.open)store('genesis.auto')},45000)
+  addEventListener('pagehide',()=>{if(inLab)store('genesis.auto')})
   requestAnimationFrame(frame)
 }
 init().catch(error=>{

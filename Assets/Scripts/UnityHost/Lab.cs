@@ -53,16 +53,23 @@ namespace Genesis
             RenderSettings.sun=sunlight;
             sunlight.type=LightType.Directional;
             sunlight.shadows=LightShadows.Soft;
+            InitOcean();
+        }
+
+        void StartWorld()
+        {
+            labRoot=new GameObject("Wezenlab");
+            labRoot.transform.SetParent(transform,false);
             surface=CreateMaterial("GenesisLit");
             river=new Material(surface);
             river.SetFloat("_Water",1);
             bones=CreateMaterial("GenesisBones");
-            land=new Surface(transform,"Meadow",surface,false);
-            foliage=new Surface(transform,"Flora",surface,false);
-            foodMesh=new Surface(transform,"Fruit",surface,true);
-            joints=new Surface(transform,"Skeleton",bones,true);
+            land=new Surface(labRoot.transform,"Meadow",surface,false);
+            foliage=new Surface(labRoot.transform,"Flora",surface,false);
+            foodMesh=new Surface(labRoot.transform,"Fruit",surface,true);
+            joints=new Surface(labRoot.transform,"Skeleton",bones,true);
             joints.renderer.shadowCastingMode=ShadowCastingMode.Off;
-            water=new Surface(transform,"Stream",river,false);
+            water=new Surface(labRoot.transform,"Stream",river,false);
             var plane=new Geometry();
             plane.Add(new V(-60,0,-60),0x40c6d1);
             plane.Add(new V(-60,0,60),0x40c6d1);
@@ -86,7 +93,7 @@ namespace Genesis
                 models=new BioMesh[count];
                 for(int i=0;i<count;i++)
                 {
-                    population[i]=new Surface(transform,"Creature "+i,surface,true);
+                    population[i]=new Surface(labRoot.transform,"Creature "+i,surface,true);
                     models[i]=new BioMesh();
                 }
             }
@@ -153,7 +160,7 @@ namespace Genesis
             bool drag=Input.GetMouseButton(1);
             float scroll=Input.mouseScrollDelta.y;
 #endif
-            if(pointer.x>panelWidth)
+            if(stage==Stage.Lab && pointer.x>panelWidth)
             {
                 zoom=Mathf.Clamp(zoom-scroll*.08f,.52f,2.4f);
                 if(drag && rotating)
@@ -169,6 +176,7 @@ namespace Genesis
         void Update()
         {
             fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,Time.unscaledDeltaTime),.08f);
+            if(stage!=Stage.Lab) { TickOcean(); return; }
             TickUI();
             ReadControls(out float x,out float z,out bool sprint);
             if(!paused && (x!=0 || z!=0))
@@ -251,7 +259,8 @@ namespace Genesis
 
         void OnDestroy()
         {
-            foreach(var mf in GetComponentsInChildren<MeshFilter>()) Destroy(mf.sharedMesh);
+            foreach(var mf in GetComponentsInChildren<MeshFilter>(true)) Destroy(mf.sharedMesh);
+            Destroy(abyss); Destroy(cellSkin); Destroy(pollen);
             Destroy(surface); Destroy(river); Destroy(bones);
         }
 

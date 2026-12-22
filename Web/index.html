@@ -9,6 +9,8 @@
 </head>
 <body>
 <canvas id="world"></canvas>
+<div id="campaign"></div>
+<div id="lab" hidden>
 <div id="shade"></div>
 <header>
   <div id="brand">
@@ -26,6 +28,7 @@
     <button data-mode="lab"><i data-lucide="activity"></i><span>Lab</span></button>
   </nav>
   <div class="actions">
+    <button id="home" class="glass" data-tip="Hoofdmenu|Main menu"><i data-lucide="house"></i></button>
     <button id="save" class="mint" data-tip="Opslaan|Save"><i data-lucide="save"></i><span data-t="Opslaan|Save"></span></button>
     <button id="settings" class="glass" data-tip="Instellingen en opslag|Settings and saves"><i data-lucide="settings"></i></button>
   </div>
@@ -72,6 +75,7 @@
   </div>
   <div id="hint"><i data-lucide="mouse"></i><span></span></div>
 </footer>
+</div>
 <dialog id="dialog" class="glass"></dialog>
 <div id="toast" class="glass" role="status" hidden></div>
 <div id="loading">GENESIS</div>
