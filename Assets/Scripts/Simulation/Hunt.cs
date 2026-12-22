@@ -111,6 +111,8 @@ namespace Genesis
             }
             var home=Home();
             if(home!=null){a.x=home.x;a.z=home.z;a.yaw=0;}
+            supplies.food=supplies.water=75;
+            Sip=Chew=0;
             a.energy=80;
             hunt.health=100;
             hunt.grace=10;
@@ -191,7 +193,14 @@ namespace Genesis
             h.health=Math.Max(0,h.health-25);
             h.hurt=.58f;
             Burst(a.x,a.z,0xde1732);
-            if(!Fallen)return;
+            if(Fallen)Defeat();
+        }
+        void Defeat()
+        {
+            var h=hunt;
+            var a=animals[0];
+            CancelWork();
+            Sip=Chew=0;
             a.speed=a.turn=0;
             h.bite=0;
             int wood=camp.wood/2,stone=camp.stone/2;
@@ -222,9 +231,10 @@ namespace Genesis
             h.windup=h.alarm=0;
             h.kills=Math.Min(999999,h.kills+1);
             h.absent=65;
+            supplies.meat=Math.Min(99,supplies.meat+2);
             h.health=Math.Min(100,h.health+20);
             animals[0].energy=Math.Min(100,animals[0].energy+30);
-            Announce("Ashmaw slain · +20 health · +30 energy");
+            Announce("Ashmaw slain · +2 meat · +20 health · +30 energy");
         }
 
         void Combat(float dt)
@@ -249,7 +259,7 @@ namespace Genesis
                     Announce("Supplies recovered");
                 }
             }
-            if(Recovery>0 && !Fighting)h.health=Math.Min(100,h.health+Recovery*dt);
+            if(Recovery>0 && !Fighting && !Starving)h.health=Math.Min(100,h.health+Recovery*dt);
             if(h.bite>0)
             {
                 float old=h.bite;

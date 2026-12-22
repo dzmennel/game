@@ -190,6 +190,9 @@ namespace Genesis
             if(view==View.World && !menu && (world.Working>=0 || world.Blueprint>=0) && e.keyCode==KeyCode.Escape) world.CancelWork();
             else if(e.keyCode==KeyCode.Escape) ToggleMenu();
             else if(menu) return;
+            else if(view==View.World && !paused && e.keyCode==KeyCode.X)Result(world.Drink());
+            else if(view==View.World && !paused && e.keyCode==KeyCode.C)Result(world.Cook());
+            else if(view==View.World && !paused && e.keyCode==KeyCode.Z)Result(world.Eat());
             else if(view==View.World && !paused && e.keyCode==KeyCode.V)Result(world.ToggleDoor());
             else if(view==View.World && e.keyCode==KeyCode.H)world.ToggleView();
             else if(view==View.World && e.keyCode==KeyCode.B){showHabitat=false;baseTab=!baseTab;}
@@ -355,7 +358,7 @@ namespace Genesis
         {
             var h=world.hunt;
             int id=world.RepairTarget();
-            float size=128+(id>=0?46:0)+(h.HasPack?32:0);
+            float size=244+(id>=0?46:0)+(h.HasPack?32:0);
             GUI.BeginGroup(new Rect(width-356,98,340,size));
             Box(0,0,340,size,Panel);
             Pair(10,"Health",Mathf.CeilToInt(h.health)+" / 100");
@@ -369,8 +372,16 @@ namespace Genesis
             if(h.HasPack)
             {
                 float dx=h.packX-world.animals[0].x,dz=h.packZ-world.animals[0].z;
-                Pair((int)size-37,"Dropped supplies",Mathf.Sqrt(dx*dx+dz*dz).ToString("F1")+" m");
+                Pair((int)size-153,"Dropped supplies",Mathf.Sqrt(dx*dx+dz*dz).ToString("F1")+" m");
             }
+            var supplies=world.supplies;
+            int y=(int)size-116;
+            Pair(y,"Food   "+Mathf.CeilToInt(supplies.food),"Water   "+Mathf.CeilToInt(supplies.water));
+            var fire=world.Hearth();
+            Pair(y+27,"Meat   "+supplies.meat+"   Roast   "+supplies.meals,world.AtWater?"At river":"River "+Mathf.CeilToInt(world.RiverDistance)+" m");
+            if(Button(20,y+59,92,37,"X  Drink",false,!paused && world.AtWater))Result(world.Drink());
+            if(Button(121,y+59,92,37,fire!=null && fire.cooking>0?Mathf.CeilToInt(fire.cooking)+"s":"C  Cook",false,!paused && fire!=null && fire.cooking==0))Result(world.Cook());
+            if(Button(222,y+59,92,37,"Z  Eat",false,!paused && supplies.meals>0))Result(world.Eat());
             GUI.EndGroup();
         }
 

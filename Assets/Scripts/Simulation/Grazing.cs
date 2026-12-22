@@ -22,7 +22,7 @@ namespace Genesis
                 float moveX=dx,moveZ=dz;
                 Work(dt,ref moveX,ref moveZ);
                 Move(animals[0], dt, moveX, moveZ, sprint && Working<0, autoWalk);
-                if(InField)Combat(dt);
+                if(InField){Combat(dt);Sustain(dt,sprint);}
                 for (int i = 1; i < animals.Length; ++i)
                 {
                     var a = animals[i];
@@ -123,7 +123,12 @@ namespace Genesis
                 if (fx*fx + fz*fz > 1.21f * g.size * g.size) continue;
                 f.cooldown = 24;
                 a.energy = Math.Min(100, a.energy + 24);
-                if(InField && a==animals[0])hunt.health=Math.Min(100,hunt.health+8);
+                if(InField && a==animals[0])
+                {
+                    hunt.health=Math.Min(100,hunt.health+8);
+                    supplies.food=Math.Min(100,supplies.food+22);
+                    supplies.water=Math.Min(100,supplies.water+4);
+                }
                 ++a.eaten;
                 a.growth += .2f;
                 if (a.growth >= 1)

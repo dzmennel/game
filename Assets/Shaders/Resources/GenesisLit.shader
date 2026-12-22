@@ -44,6 +44,11 @@ Shader "Genesis/Field"
             {
                 Varying o;
                 o.world=TransformObjectToWorld(v.pos);
+                if(v.markings.w==0 && v.markings.x>0)
+                {
+                    float wind=sin(o.world.x*1.84+o.world.z*1.17+_GenesisTime*2.12);
+                    o.world.x+=v.markings.x*(.19*wind+.11*sin(_GenesisTime*3.1+o.world.z*3.7));
+                }
                 o.clip=TransformWorldToHClip(o.world);
                 o.normal=TransformObjectToWorldNormal(v.normal);
                 o.color=v.color.rgb;

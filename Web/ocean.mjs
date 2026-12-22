@@ -6,7 +6,7 @@ const browser=await chromium.launch({
   args:['--enable-unsafe-swiftshader']
 })
 try{
-  const page=await browser.newPage({viewport:{width:1280,height:800}})
+  const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:Number(process.env.GENESIS_TEST_SCALE||1)})
   const errors=[]
   page.on('pageerror',e=>{errors.push(String(e));console.error(e)})
   page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text())}})
@@ -23,8 +23,13 @@ try{
   await page.goto(url)
   const wait=s=>page.waitForSelector(s,{timeout:15000})
   await page.waitForSelector('#loading',{state:'detached'})
-  const click=selector=>page.locator(selector).click()
+  const click=selector=>page.locator(selector).click({timeout:60000})
+  await page.waitForSelector('#outpost')
   await page.screenshot({path:'../Builds/Title.png'})
+  await click('#menuScene')
+  assert.equal(await page.locator('#outpost').count(),0)
+  await click('#menuScene')
+  await wait('#outpost')
   assert.equal(await page.textContent('#newLife'),'New life')
   assert.equal(await page.getAttribute('html','lang'),'en')
   assert.equal(await page.locator('#sLang').count(),0)

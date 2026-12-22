@@ -125,3 +125,20 @@
  #homeTools button{height:35px;padding:0 7px;font-size:11px}
  #homeTools kbd{display:none}
 }
+#provisions{position:absolute;left:var(--edge);top:249px;width:263px;padding:12px 16px;font-size:12px;border-radius:12px}
+#ration,#ration span,#stockMeals,#useSupplies{display:flex;align-items:center;gap:6px}
+#ration{justify-content:space-between}
+#ration svg,#stockMeals svg{width:15px;color:#ffc17d}
+#ration span+span svg{color:#7fd9ff}
+#ration .low{color:#ff826e}
+#stockMeals{margin-top:7px;letter-spacing:.02em;color:#e6d5bd}
+#useSupplies{flex-wrap:wrap}
+#useSupplies button{background:#ffffff12;margin-top:8px;font-size:12px;padding:0 10px;height:34px}
+#useSupplies svg{width:16px}
+#useSupplies kbd{padding:1px 3px}
+@media(max-width:739px){
+ #provisions{top:225px;width:min(218px,calc(100vw - 175px));padding:9px}
+ #ration,#stockMeals{font-size:11px;gap:3px}
+ #ration svg,#useSupplies kbd{display:none}
+}
+#lab.photo,#lab.photo~#toast{display:none}

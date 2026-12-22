@@ -7,7 +7,7 @@ const browser=await chromium.launch({
   args:['--enable-unsafe-swiftshader']
 })
 try{
-  const page=await browser.newPage({viewport:{width:1280,height:800}})
+  const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:Number(process.env.GENESIS_TEST_SCALE||1)})
   const errors=[]
   page.on('pageerror',e=>{errors.push(String(e));console.error(e)})
   page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text())}})
@@ -22,7 +22,12 @@ try{
   await page.goto(url)
   const wait=s=>page.waitForSelector(s,{timeout:15000})
   await page.waitForSelector('#loading',{state:'detached'})
-  const click=selector=>page.locator(selector).click()
+  // Software WebGL can queue several slow frames on world reload.
+  const click=selector=>page.locator(selector).click({timeout:60000})
+  const advance=frames=>page.evaluate(n=>new Promise(resolve=>{
+    const next=()=>--n?requestAnimationFrame(next):resolve()
+    requestAnimationFrame(next)
+  }),frames)
   const save=async()=>{
     await click('#save')
     return page.evaluate(()=>JSON.parse(localStorage.getItem('genesis.save')))
@@ -125,10 +130,11 @@ try{
   assert.deepEqual((await save()).world.animals[0].gene,exported.world.animals[0].gene)
   console.log('PASS separate import modes, export, invalid snapshot rejection, v1 migration, manual slots')
   await click('#gaits button:last-child')
-  await page.waitForTimeout(700)
+  await advance(5)
   assert.ok((await save()).world.animals[0].speed>0)
   await page.keyboard.down('w')
-  await page.waitForTimeout(900)
+  // Hold movement for game frames even when the host is busy rendering.
+  await advance(15)
   await page.keyboard.up('w')
   const moved=(await save()).world
   assert.ok(!moved.autoWalk && moved.time>before.world.time)

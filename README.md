@@ -1,6 +1,12 @@
 # Genesis · Echoes of Life
 
-**1.7 — Homestead**
+**1.8 — Waterline**
+
+![The Waterline clearing rendered in Blender](Web/outpost.jpg)
+
+[Watch the gameplay clip](Releases/Genesis-1.8-Gameplay.mp4) · [Watch the Blender walk](Releases/Genesis-1.8-Walk.mp4) · [Download the animated Blender scene](Releases/Genesis-1.8.blend) · [Rebuild the artwork](Art/README.md)
+
+The title illustration is a Blender Cycles render of the game’s creature and cabin. The Blender scene includes 49 walking poses at 20 frames per second. The gameplay clip shows the WebGL player with the interface hidden and staged starting positions.
 
 Choose **Survival** to gather wood and stone and defend your camp from a six-legged predator. Start in **Creature lab** to design a land animal with two to eight legs, or play **New life** to evolve a bioluminescent swimmer into a land descendant.
 
@@ -8,7 +14,18 @@ This English-language prototype includes predation, sharp teeth and visible bloo
 
 ## Play offline
 
-Download [Genesis 1.7](Releases/Genesis-1.7.zip), extract the archive and open `Genesis.html` in a recent desktop browser with WebGL 2, WebAssembly and local storage. The player includes the runtime, fonts and other assets. If your browser restricts local HTML, run `python -m http.server 3000 --bind 127.0.0.1` in the extracted folder and visit `http://127.0.0.1:3000/Genesis.html`.
+Download [Genesis 1.8](Releases/Genesis-1.8.zip), extract the archive and open `Genesis.html` in a recent desktop browser with WebGL 2, WebAssembly and local storage. The player includes the runtime, fonts and other assets. If your browser restricts local HTML, run `python -m http.server 3000 --bind 127.0.0.1` in the extracted folder and visit `http://127.0.0.1:3000/Genesis.html`.
+
+### Find water and food
+
+![Drinking from the river in the browser game](Releases/Genesis-1.8-River.jpg)
+
+In **Survival**, follow the river to find fresh water. Sprinting and gathering use up food and water faster. Cold nights also increase hunger. If either meter empties you lose two health per second, even while resting. Respawning restores both meters to 75.
+
+- **Drink** with **X** near the river. Stay still for 1.8 seconds while your creature turns, lowers its head and drinks. Getting hit can interrupt it.
+- **Forage** by walking into orange sunfruit. Each fruit restores up to 22 food, 4 water, 24 energy and 8 health.
+- **Hunt** Ashmaw for two pieces of raw meat. Stand within four metres of a campfire and press **C** to roast one piece using one wood. After six seconds of game time the roast goes into your inventory. Cooking progress survives a save and reload.
+- **Eat** a roast with **Z** for up to 60 food, 15 health and 35 energy.
 
 ### Build your own base
 
@@ -89,7 +106,11 @@ Press **Esc** or **P** to pause. Save from the pause menu or with **Ctrl+S**. **
 |---|---|
 | WASD, Shift | Move, sprint |
 | E, F | Chop wood, mine stone |
+| X, C, Z | Drink, cook, eat a roast |
 | B in the browser | Show crafting and building recipes |
+| 1–4 in Base, R | Select a piece, cycle placement or turn the roof |
+| V, H | Operate door, toggle exterior view |
+| P in the browser | Hide or restore the land interface |
 | Q, G, T | Bite, roar, repair |
 | Enter | Confirm placement or respawn when fallen |
 | Hold right mouse and drag | Orbit the camera |
@@ -119,7 +140,7 @@ Browser storage is specific to the browser profile and origin. Use **Settings �
 The browser player uses .NET WebAssembly and Three.js. Unity and the browser share C# simulation, geometry and animation in `Assets/Scripts`. Each has its own renderer and interface.
 
 - `Simulation/Survival.cs` handles harvest, costs, placement, rest and night exposure. `WorldGeneration/Habitat.cs` registers the resource sites in stable order. `WorldGeneration/CampMesh.cs` draws structures and animated effects.
-
+- `Simulation/Provisioning.cs` handles hunger, thirst, drinking, campfire cooking and meals.
 - `Simulation/BaseBuilding.cs` handles snapping, support and enclosure checks. `WorldGeneration/BaseMesh.cs` builds the floor, walls, doors and roof from timber, stone and metal parts.
 - `Simulation/Hunt.cs` handles patrols, attacks, damage, repairs, death and recovery.
 - `Primordial/Swimming.cs` steps the ocean. `CellMesh.cs` integrates the turning and swimming waves along the spine and articulates the fins, gills and jaws. `Pond.cs` handles generation, evolution and save validation.
@@ -139,7 +160,7 @@ npm test
 
 Run `npm run dev` for development. Restart after C# changes. The build outputs `Web/dist` and the portable `Builds/Genesis.html`. The latter includes licenses for the runtime, Three.js, Lucide and fonts.
 
-The browser tests use Chromium at `/usr/bin/chromium`. Set `CHROMIUM` to override the executable. Playwright serves only the bundled HTML and rejects other network requests. The cloud browser restricts direct file access. The Survival test gathers both resources, places a campfire and reloads the camp. The base test supplies the starting materials, assembles a cabin through the controls and reloads an open door. The combat test stages encounters from a saved world, then uses the player controls to roar, attack, defeat Ashmaw, repair a palisade and locate a dropped pack after respawning. The render test holds the camera, pose and base color fixed, compares pixels for all three patterns, restores the first appearance and verifies zoom while swimming.
+The browser tests use Chromium at `/usr/bin/chromium`. Set `CHROMIUM` to override the executable. Playwright serves only the bundled HTML and rejects other network requests. The cloud browser restricts direct file access. For software rendering, use `GENESIS_TEST_SCALE=.52 npm test` to lower the pixel density in the interaction tests. The render test keeps its fixed resolution. The provisions test drinks, starts a roast, reloads the cooking timer and eats the meal. The Survival test gathers both resources, places a campfire and reloads the camp. The base test supplies the starting materials, assembles a cabin through the controls and reloads an open door. The combat test stages encounters from a saved world, then uses the player controls to roar, attack, defeat Ashmaw, repair a palisade and locate a dropped pack after respawning. The render test holds the camera, pose and base color fixed, compares pixels for all three patterns, restores the first appearance and verifies zoom while swimming.
 
 ### Unity and Windows
 
@@ -151,6 +172,6 @@ Open the project in an activated Unity 6000.7.1f1 editor with Windows Build Supp
 
 ## Verification and limits
 
-Eleven .NET suites cover movement, simulation, genetics, body geometry, terrain, gathering, building, combat, pack recovery, saves, the ocean campaign on all difficulties and swimming geometry. Mesh tests check that skin coordinates stay fixed during gait changes, jaw motion and swimming. The Unity runtime C# has also been compiled against UnityEngine 2021.3.33 references. Unity 6.7 import, editor scripts, shaders, JsonUtility, the Windows player and Unity Profiler require the Unity editor and remain unverified. Target hardware frame rate has not been measured.
+Twelve .NET suites cover movement, simulation, genetics, body geometry, terrain, gathering, building, combat, hunger, thirst, cooking, pack recovery, saves, the ocean campaign on all difficulties and swimming geometry. Mesh tests check that skin coordinates stay fixed during gait changes, jaw motion and swimming. The Unity runtime C# has also been compiled against UnityEngine 2021.3.33 references. Unity 6.7 import, editor scripts, shaders, JsonUtility, the Windows player and Unity Profiler require the Unity editor and remain unverified. Target hardware frame rate has not been measured.
 
 The ocean is a short playable stage. The transition to land uses the lab. Later epochs, autonomous reproduction among land grazers and juvenile land animals are outside this build. Small pebbles and distant tree silhouettes are decorative. Palisades, walls and closed doors block travel. Base building supports one storey on a fixed grid. There is one land predator. Its pursuit uses direct steering and it attacks structures in its path. Extreme proportions and tight turns can still cause limbs to overlap.

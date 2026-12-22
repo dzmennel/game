@@ -105,6 +105,14 @@ namespace Genesis
             w.hunt.grace=10;
             Advance(w,2);
             Check(w.Recovery==10 && !w.Cold && w.Home()!=null,"No heat");
+            float before=w.supplies.food;
+            Advance(w,60);
+            float sheltered=before-w.supplies.food;
+            Check(w.ToggleDoor()=="","Door stuck");
+            before=w.supplies.food;
+            Advance(w,60);
+            Check(before-w.supplies.food>sheltered+.1f,"Exposure did not increase hunger");
+            Check(w.ToggleDoor()=="","Door failed to reseal");
             Advance(w,65,1);
             Check(w.animals[0].z<2.5f,"Walked through a closed door");
             Check(w.ToggleDoor()=="","Door did not open");

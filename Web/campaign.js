@@ -1,6 +1,7 @@
 import {createIcons,Play,Dna,Settings,ChevronRight,Volume2,VolumeX,Dices,ArrowLeft,
   Pause,RotateCcw,Heart,Zap,Sparkles,Shield,Magnet,Sun,Wind,Save,House,FolderOpen,Plus} from 'lucide'
 import './campaign.css'
+import outpost from './outpost.jpg?inline'
 
 const $=s=>document.querySelector(s)
 const icon=name=>`<i data-lucide="${name}"></i>`
@@ -56,6 +57,7 @@ export function createCampaign({Lab,sea,canvas,notify,enterLab}){
     canvas.style.cursor=''
     enterLab(design,survival)
   }
+  let coast=false
   function home(){
     stop()
     mode='title'
@@ -63,7 +65,9 @@ export function createCampaign({Lab,sea,canvas,notify,enterLab}){
     canvas.style.cursor='default'
     const auto=localStorage.getItem(AUTO), manual=localStorage.getItem(MANUAL)
     root.innerHTML=`
+      ${coast?'':'<div id="outpost"></div>'}
       <div id="seaTop">
+        <button id="menuScene" aria-label="Change menu scenery">${coast?'Valley view':'Ocean view'}</button>
         <button id="sSound" title="Sound">${icon(sound?'volume-2':'volume-x')}</button>
       </div>
       <div id="seaMenu">
@@ -71,16 +75,18 @@ export function createCampaign({Lab,sea,canvas,notify,enterLab}){
         <h1>GENESIS</h1>
         <div id="seaTag">ECHOES OF LIFE</div>
         <div id="seaActions">
-          ${auto?action('resumeLife','play','Continue',true):''}
-          ${action('newLife',auto?'plus':'play','New life',!auto)}
+          ${action('survival','house','Survival',true)}
+          ${auto?action('resumeLife','play','Continue'):''}
+          ${action('newLife',auto?'plus':'play','New life')}
           ${manual?action('loadLife','folder-open','Load manual save'):''}
-          ${action('survival','house','Survival')}
           ${action('goLab','dna','Creature lab')}
           ${action('seaOptions','settings','Settings')}
         </div>
       </div>
-      <div id="seaVersion">HOMESTEAD　/　1.7</div>
+      <div id="seaVersion">WATERLINE　/　1.8</div>
       <div id="seaModal" hidden></div>`
+    if(!coast)$('#outpost').style.backgroundImage='url("'+outpost+'")'
+    $('#menuScene').onclick=()=>{coast=!coast;home()}
     $('#sSound').onclick=()=>{
       sound=!sound
       localStorage.sound=sound?'on':'off'
@@ -243,6 +249,7 @@ export function createCampaign({Lab,sea,canvas,notify,enterLab}){
   const key=(a,b)=>Number(keys.has(a)||keys.has(b))
   function frame(dt,time){
     if(mode==='title'){
+      if(!coast)return
       Lab.Mascot(time)
       sea.render(true,time)
       return

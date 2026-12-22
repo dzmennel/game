@@ -7,6 +7,7 @@ namespace Genesis
     {
         public int kind,damage;
         public bool open;
+        public float cooking;
         [NonSerialized] internal float slide;
         public static int Strength(int type)=>type==0?3:type==1?5:type==World.Wall?10:type==World.Door?8:6;
         public float x,z,yaw;
@@ -280,6 +281,7 @@ namespace Genesis
             if(i<0)return "Move within 5 m of a structure";
             CancelWork();
             var items=camp.buildings;
+            if(items[i].cooking>0)return "Wait for the roast to finish";
             string error=SupportError(items[i]);
             if(error!="")return error;
             int k=items[i].kind;
@@ -337,6 +339,7 @@ namespace Genesis
             {
                 var b=camp.buildings[i];
                 if(b==null || b.kind<0 || b.kind>Roof || b.kind==3 || b.kind==4 || b.open && b.kind!=Door || b.damage<0 || b.damage>=Building.Strength(b.kind) || !(Math.Abs(b.yaw)<=Tau) || !(Dist2(b.x,b.z)<=MapRadius*MapRadius))return false;
+                if(!(b.cooking>=0 && b.cooking<=6) || b.kind!=0 && b.cooking>0)return false;
                 if(b.kind==Foundation?!LevelSite(b):b.kind<Foundation && !Dry(b))return false;
                 for(int j=0;j<i;j++)if(Overlap(b,camp.buildings[j]))return false;
             }

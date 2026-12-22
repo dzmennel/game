@@ -36,6 +36,9 @@ public static partial class Lab
             case 19:return W.ToggleDoor();
             case 20:W.NextSalvage();break;
             case 21:W.ToggleView();break;
+            case 22:return W.Drink();
+            case 23:return W.Cook();
+            case 24:return W.Eat();
             default:return W.Select(index>=15?index-10:index);
         }
         return "";
@@ -49,7 +52,7 @@ public static partial class Lab
         var c=W.camp;
         if(revision!=W.Revision)
         {
-            if(habitat.RefreshPlots())Draw(-1,habitat.flora);
+            if(habitat.RefreshPlots()){Draw(-1,habitat.flora);Draw(-8,habitat.grass);}
             habitat.RefreshResources();
             Draw(-3,habitat.resources);
         }
@@ -130,6 +133,10 @@ public static partial class Lab
         info[133]=door?.x??0;
         info[134]=door?.z??0;
         info[135]=door?.yaw??0;
+        info[136]=W.supplies.food;info[137]=W.supplies.water;
+        info[138]=W.supplies.meat;info[139]=W.supplies.meals;
+        info[140]=W.Hearth()?.cooking??-1;info[141]=World.Stream(Player.z);
+        info[142]=W.Sip;info[143]=W.Chew;
         info[124]=h.cooldown;info[125]=W.Fighting && W.BiteBlocked?1:0;
     }
 }

@@ -113,7 +113,8 @@ namespace Genesis
             if (!ValidCamp() || animals == null || animals.Length != Population || food == null || food.Length != Patches ||
                 !(day >= 0 && day < 1 && time >= 0 && time < float.PositiveInfinity)) return false;
             if(hunt==null)hunt=new Hunt();
-            if(!hunt.Valid())return false;
+            if(supplies==null)supplies=new Supplies();
+            if(!hunt.Valid() || !supplies.Valid())return false;
             foreach (var a in animals) if(!ValidAnimal(a))return false;
             foreach (var p in food)
                 if (p == null || !(p.x*p.x + p.z*p.z <= MapRadius*MapRadius && p.cooldown >= 0 && p.cooldown <= 24))

@@ -97,17 +97,24 @@ namespace Genesis
 
             // Opposite hips and shoulders carry the load at a walk. At speed the
             // spine extends, the shoulders drop and the haunches drive both ends.
+            bool player=w.InField && a==w.animals[0];
+            float lap=player && w.Sip>0?Limit(Math.Min((1.8f-w.Sip)*1.75f,w.Sip*2.7f),0,1):0;
+            lap=lap*lap*(3-2*lap);
+            float chew=player?Sin(w.Chew*2.3271f):0;
             float cycle = a.phase;
             float bob = .019f*pose.breath - (.037f+.036f*run)*effort*Cos(2*cycle-.47f);
             float shift = (legs==2?.087f:.049f)*effort*Sin(cycle+.19f);
+            // Counter-rotate the shoulder and pelvic girdles as weight passes
+            // from one diagonal to the next. Feet stay fixed in world space.
+            float twist=effort*(.044f+.022f*run)*Sin(cycle-.39f);
             float flexion = .051f*run*Cos(2*cycle+.62f);
-            float bias = .046f*load + .028f*biteLean;
+            float bias = .046f*load + .028f*biteLean+.092f*lap;
             V origin = center + right*(s*(shift + .081f*lean));
             V hip = origin - forward*(s*length*((legs == 2 ? .3f : .8f)-bias-flexion));
             V chest = origin + forward*(s*length*(.8f+bias-flexion)) - right*(s*shift*1.5f);
             hip.y = Terrain(w, hip) + s*height*(1.285f + bob - .045f*load - .037f*run);
             chest.y = Terrain(w, chest) + s*height*(1.325f + bob + .027f*pose.breath + .045f*load
-                          - .118f*run - .112f*biteLean + .034f*effort*Sin(2*cycle));
+                          - .118f*run - .112f*biteLean - .32f*lap + .034f*effort*Sin(2*cycle));
 
             // First establish all contacts. Lower the torso as a unit if a downhill
             // foothold would otherwise require extending a bone beyond its length.
@@ -122,6 +129,7 @@ namespace Genesis
                 float lane = legs <= 4 ? 0 : (i/2 % 2 == 0 ? -.14f : .14f);
                 V rest = root + right*(side*(.13f + flare + lane)*s)
                          + forward*((2*pair - 1)*flare*s);
+                root+=forward*(side*(1-2*pair)*twist*s);
                 V foot = Contact(i, rest, center, forward, a, w, dt, reset);
                 // Compress the supporting shoulder, lift the one in recovery.
                 float swing = Sin(Tau*.5f*progress[i]);
@@ -163,6 +171,16 @@ namespace Genesis
                 pose.spine[i] = v;
             }
             Head(a,w,forward,right,response,bob,biteLean);
+            if(lap>0 || chew>0)
+            {
+                float pulse=.5f+.5f*Sin(w.Sip*18);
+                V change=forward*(s*(lap*.25f-chew*.12f));
+                change.y=lap*(.52f+.095f*pulse-pose.head.y)+chew*.1f*Sin(clock*19);
+                pose.head+=change;
+                pose.neck+=change*.49f;
+                pose.gaze+=change-new V(0,lap*.94f,0);
+                pose.jaw=Limit(pose.jaw+lap*(.15f+.44f*pulse)+chew*(.44f+.32f*Sin(clock*19)),0,1);
+            }
             if (a==w.animals[0] && w.Swing>0)
             {
                 // Brace, cock the neck and snap down on contact.
@@ -242,7 +260,8 @@ namespace Genesis
             float idle = dueling?0:1-effort;
             float sniff = idle*Limit(1.35f*Sin(clock*1.55f-2),0,1);
             float scan = idle*(.16f*Sin(.84f*clock)+pose.alert*.22f*Cos(2.1f*clock));
-            looking += (scan+aim+.38f*lean-looking)*response;
+            float lead=Limit(a.turn*.16f,-.37f,.37f)*(1-.65f*effort);
+            looking += (scan+aim+.38f*lean+lead-looking)*response;
             feeding += (Math.Max(lower,biteLean)-feeding)*response;
             float dip = feeding*.68f + sniff*(.23f+.035f*Sin(14*clock)) + .205f*pose.run;
             float stretch = effort*.075f + .108f*pose.run + .083f*biteLean;

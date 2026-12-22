@@ -105,7 +105,7 @@ async function init(){
     el.onchange=()=>first=true
   }
   function updateHint(){
-    $('#hint span').textContent=mode==='lineage'?'3D comparison　·　World paused':mode==='editor'?'Drag to orbit　·　Scroll to zoom':'WASD  move　·　Shift  sprint　·　Drag  camera'
+    $('#hint span').textContent=mode==='lineage'?'3D comparison　·　World paused':mode==='editor'?'Drag to orbit　·　Scroll to zoom':'WASD  move　·　Shift  sprint　·　Drag  camera　·　P  hide UI'
   }
   function switchMode(next){
     mode=next

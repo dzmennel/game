@@ -173,6 +173,17 @@ namespace Genesis
                 }
                 if(b.kind!=0)continue;
                 var p=new V(b.x,w.Height(b.x,b.z),b.z);
+                if(b.cooking>0)
+                {
+                    for(int sign=-1;sign<=1;sign+=2)
+                        Pole(p+X*(sign*.62f),p+X*(sign*.62f)+Up*1.35f,.047f,Bark);
+                    var center=p+Up*1.21f;
+                    Pole(center-X*.81f,center+X*.81f,.043f,0x687078);
+                    V rot=Up*Cos(t*4)+Z*Sin(t*4);
+                    for(int j=-1;j<=1;j++)
+                        g.Oval(center+X*(j*.25f)+rot*.055f,X*.145f,rot*.205f,V.Cross(X,rot)*.17f,
+                            b.cooking>3?0xb13229:0xab5724,8,6);
+                }
                 for(int i=0;i<9;i++)
                 {
                     V dir=Radial(i*2.4f);
@@ -185,6 +196,20 @@ namespace Genesis
             }
             if(!playing)return;
             var h=w.hunt;
+            if(w.Sip>0 && w.Sip<1.46f)
+            {
+                V q=pose.head+(pose.gaze-pose.head).Unit*.72f;
+                for(int i=0;i<2;i++)
+                {
+                    float r=.12f+.78f*((t*1.6f+i*.5f)%1);
+                    for(int j=0;j<25;j++)
+                    {
+                        V a=q+Radial(j*.251327f)*r,b=q+Radial((j+.86f)*.251327f)*r;
+                        a.y=b.y=.028f;
+                        Pole(a,b,.012f,0xb7e6ea,1,4);
+                    }
+                }
+            }
             if(h.windup>0)
             {
                 V target=new V(h.targetX,0,h.targetZ);

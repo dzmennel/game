@@ -19,7 +19,7 @@ public static partial class Lab
     static Animal Player => W.animals[0];
     static readonly Rig[] rigs=new Rig[8];
     static readonly BioMesh mesh=new BioMesh();
-    static readonly float[] info=new float[136];
+    static readonly float[] info=new float[144];
     static float accumulator;
     static readonly RigOverlay bones=new RigOverlay();
     public static void Main() {}
@@ -67,6 +67,7 @@ public static partial class Lab
         habitat.Build(W);
         Draw(-2,habitat.ground);
         Draw(-1,habitat.flora);
+        Draw(-8,habitat.grass);
         Tick(0,0,0,false,0);
         return true;
     }

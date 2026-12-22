@@ -75,6 +75,7 @@ namespace Genesis
             }
             Check(w.hunt.kills==1 && w.hunt.absent>63 && w.animals[0].energy>70,"Kill reward");
             w=Reload(w);
+            Check(w.supplies.meat==2,"Hunt reward lost on reload");
             Check(w.Bite()!="" && w.Roar()!="","Can attack absent predator");
             Advance(w,3900);
             Check(w.hunt.vitality==100 && w.hunt.absent==0 && w.Valid(),"Predator return");

@@ -1,9 +1,9 @@
-import {createIcons,Axe,Pickaxe,Logs,Mountain,Hammer,Flame,TentTree,Fence,RotateCw,Check,X,Zap,Pause,Play,Recycle,Heart,Skull,Swords,Backpack,ShieldPlus,Layers,BrickWall,DoorOpen,House,Eye,ArrowRight} from 'lucide'
+import {createIcons,Axe,Pickaxe,Logs,Mountain,Hammer,Flame,TentTree,Fence,RotateCw,Check,X,Zap,Pause,Play,Recycle,Heart,Skull,Swords,Backpack,ShieldPlus,Layers,BrickWall,DoorOpen,House,Eye,ArrowRight,Droplets,Beef,Utensils} from 'lucide'
 import './survival.css'
 
 const $=s=>document.querySelector(s)
 const icon=name=>'<i data-lucide="'+name+'"></i>'
-const icons=()=>createIcons({icons:{Axe,Pickaxe,Logs,Mountain,Hammer,Flame,TentTree,Fence,RotateCw,Check,X,Zap,Pause,Play,Recycle,Heart,Skull,Swords,Backpack,ShieldPlus,Layers,BrickWall,DoorOpen,House,Eye,ArrowRight}})
+const icons=()=>createIcons({icons:{Axe,Pickaxe,Logs,Mountain,Hammer,Flame,TentTree,Fence,RotateCw,Check,X,Zap,Pause,Play,Recycle,Heart,Skull,Swords,Backpack,ShieldPlus,Layers,BrickWall,DoorOpen,House,Eye,ArrowRight,Droplets,Beef,Utensils}})
 const symbols=['flame','tent-tree','fence','axe','pickaxe','layers','brick-wall','door-open','house']
 const descriptions=['Recover 4 energy/s nearby','Recover 8 energy/s nearby','Block animals with sharpened logs','+3 wood per hit · stronger bite','Mine faster · +3 stone per hit',
   'Snap a 6 × 6 m floor to the grid','Seal a free foundation edge','Sliding entrance · V to use','Needs two walls or doors']
@@ -19,6 +19,11 @@ export function survival({Lab,view,data:d,project,notify,pause,save}){
       <div id="stock"><span>${icon('logs')}Wood <b id="wood">0</b></span><span>${icon('mountain')}Stone <b id="stone">0</b></span></div>
       <div class="vital" id="health">${icon("heart")} Health <div><div></div></div><b></b></div>
       <div class="vital" id="stamina">${icon('zap')} Energy <div><div></div></div><b></b></div>
+    </div>
+    <div class="glass" id="provisions">
+      <div id="ration"><span>${icon('utensils')} Food <b></b></span><span>${icon('droplets')} Water <b></b></span></div>
+      <div id="stockMeals">${icon('beef')}<span></span></div>
+      <div id="useSupplies">${control(22,'droplets','Drink','X')}${control(23,'flame','Roast','C')}${control(24,'utensils','Eat','Z')}</div>
     </div>
     <div id="threat" class="glass">
       ${icon('skull')}<div><div class="row"><strong>Ashmaw</strong><small></small></div>
@@ -116,7 +121,7 @@ export function survival({Lab,view,data:d,project,notify,pause,save}){
     const error=Lab.Action(i)
     if(error){notify(error);return}
     if(i===12||i===11&&!d[104])growl(i===12)
-    if(i===13||i===14||i===19)save()
+    if(i===13||i===14||i===19||i===23||i===24)save()
     if(i!==3&&i!==4&&i!==10&&i!==20)menu.hidden=true
     if(i===3||i===4||i===7||i===10){
       notify(i===10?'Materials recovered':i===7?(recipes[d[79]]?.[0]||'Structure')+' built':recipes[i][0]+' equipped')
@@ -128,12 +133,16 @@ export function survival({Lab,view,data:d,project,notify,pause,save}){
     if(button)command(button.dataset.cmd)
   }
   function keyboard(code){
+    if(d[100]&&(code==='KeyP'||code==='Escape'&&$('#lab').classList.contains('photo'))){
+      $('#lab').classList.toggle('photo')
+      return true
+    }
     if(!d[100]){
       if(code==='Enter')command(14)
       return true
     }
     if(code==='Escape'&&!menu.hidden){menu.hidden=true;return true}
-    let cmd=({KeyE:5,KeyF:6,KeyB:'menu',KeyQ:11,KeyG:12,KeyT:13,KeyV:19,KeyH:21,Digit1:15,Digit2:16,Digit3:17,Digit4:18})[code]
+    let cmd=({KeyE:5,KeyF:6,KeyB:'menu',KeyQ:11,KeyG:12,KeyT:13,KeyV:19,KeyH:21,KeyX:22,KeyC:23,KeyZ:24,Digit1:15,Digit2:16,Digit3:17,Digit4:18})[code]
     if(d[79]>=0)cmd=({KeyR:8,Enter:7,Escape:9})[code]??cmd
     else if(d[78]>=0&&code==='Escape')cmd=9
     if(cmd===undefined)return false
@@ -158,6 +167,7 @@ export function survival({Lab,view,data:d,project,notify,pause,save}){
     field.style.boxShadow=d[105]?'inset 0 0 100px rgba(182,10,26,'+d[105]+')':''
     $('#fallen').hidden=!dead
     if(dead){
+      $('#lab').classList.remove('photo')
       menu.hidden=true
       $('#fallen p').textContent=(d[112]+d[113]?'Recover '+d[112]+' wood and '+d[113]+' stone from your pack. ':'')+'Your tools and remaining buildings are safe.'
       $('#fallen button').textContent='Respawn at '+(d[123]===2?'base':d[123]?'shelter':'clearing')+' · Enter'
@@ -196,6 +206,25 @@ export function survival({Lab,view,data:d,project,notify,pause,save}){
     $('#stamina div div').style.width=d[5]+'%'
     $('#rest').textContent=d[77]?'Resting +'+d[77]+'/s':d[99]?'Cold night':d[5]<10?'Find sunfruit':''
     updateCombat()
+    const bank=Math.abs(d[141]-d[0])<=2.25
+    const fire=d[140]>=0
+    const busy=d[142]>0||d[143]>0
+    $('#provisions').hidden=!menu.hidden
+    $('#ration span b').textContent=Math.ceil(d[136])
+    $('#ration span+span b').textContent=Math.ceil(d[137])
+    $('#ration span').classList.toggle('low',d[136]<25)
+    $('#ration span+span').classList.toggle('low',d[137]<25)
+    $('#stockMeals').hidden=!d[138]&&!d[139]&&!fire
+    $('#stockMeals span').textContent=d[138]+' raw meat  ·  '+d[139]+' roast'
+    const drink=$('[data-cmd="22"]'),cook=$('[data-cmd="23"]'),eat=$('[data-cmd="24"]')
+    drink.hidden=!bank
+    drink.disabled=busy
+    cook.hidden=!fire
+    cook.disabled=d[140]>0||!d[138]||!d[73]
+    cook.querySelector('span').textContent=d[140]>0?'Roasting '+Math.ceil(d[140])+'s':'Roast'
+    cook.title='1 meat + 1 wood'
+    eat.hidden=!d[139]
+    eat.disabled=busy
     const active=d[78],plan=d[79]
     $('#homeTools').hidden=plan>=0||(!d[130]&&!d[129])
     const door=$('#homeTools [data-cmd="19"]')
@@ -213,9 +242,11 @@ export function survival({Lab,view,data:d,project,notify,pause,save}){
     for(let i=0;i<2;i++){
       const n=81+5*i,pin=markers[i],distance=d[n]
       const point=distance<=d[93]&&project(d[n+1],d[n+2],d[n+3])
-      pin.hidden=!!d[127]||!!d[129]||!!d[106]||plan>=0||!menu.hidden||!point||point[1]<86||point[1]>innerHeight-126||active>=0&&active!==i
+      pin.hidden=busy||!!d[127]||!!d[129]||!!d[106]||plan>=0||!menu.hidden||!point||point[1]<86||point[1]>innerHeight-126||active>=0&&active!==i
       if(!pin.hidden){
-        pin.style.left=Math.max(63,Math.min(innerWidth-63,point[0]))+'px'
+        const bounds=$('#provisions').getBoundingClientRect()
+        const side=point[1]<bounds.bottom+46?bounds.right+68:63
+        pin.style.left=Math.max(63,Math.min(innerWidth-63,Math.max(side,point[0])))+'px'
         pin.style.top=point[1]+'px'
         pin.querySelector('span').textContent=(i?'Stone':'Wood')+' · '+distance.toFixed(1)+' m'
       }
@@ -249,6 +280,11 @@ export function survival({Lab,view,data:d,project,notify,pause,save}){
     if(!paused&&plan<0&&d[106]&&active<0)
       message=d[103]>0?(d[108]?'Under siege · Draw it away':'Sprint out of the ring · Shift + WASD'):
         d[125]?'Barrier blocks bites · Move around it':d[102]>d[118]?'Close in to bite or sprint away':d[104]>0?'Biting…':'Bite · Q'
+    if(!message&&busy)message=d[142]>0?'Drinking · Stay still':'Eating roast'
+    if(!message&&d[137]<26)message=bank?'Drink fresh water · X':bearing(d[141],d[1])+' River · '+Math.abs(d[141]-d[0]).toFixed(0)+' m · Drink with X'
+    if(!message&&d[140]>0)message='Roasting · '+Math.ceil(d[140])+'s remaining'
+    if(!message&&d[136]<26)message=d[139]?'Eat roast · Z':'Hungry · Find orange sunfruit or cook meat'
+    if(!message&&fire&&d[138]&&d[140]===0)message='C · Roast meat for 1 wood'
     if(!message&&d[129])message='Base view · Drag to orbit · H to return'
     if(!message&&d[128])message='Enclosed · Warmth and respawn active'
     if(!message&&d[127]&&menu.hidden)message='1 Floor　2 Wall　3 Door　4 Roof'
@@ -260,6 +296,7 @@ export function survival({Lab,view,data:d,project,notify,pause,save}){
     status.hidden=!message
   }
   function show(on){
+    $('#lab').classList.remove('photo')
     field.hidden=bar.hidden=!on
     view.field=on
     menu.hidden=true

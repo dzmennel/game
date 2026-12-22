@@ -8,6 +8,40 @@ namespace Genesis
     {
         public Geometry ground = new Geometry(), flora = new Geometry();
         public Geometry resources=new Geometry();
+        public readonly Geometry grass=new Geometry(true);
+        // Keep grass on its own random stream. The fourth skin coordinate stays
+        // zero so ordinary terrain lighting applies. X stores tip flexibility.
+        void Sow()
+        {
+            uint state=random;
+            random=(uint)world.seed ^ 0x7f68bac1;
+            grass.Clear();
+            for(int i=0;i<4200;i++)
+            {
+                V root=Floor(Radial(Rand()*Tau)*(.6f+Rand()*34));
+                float wave=Sin(root.x*1.14f+Cos(root.z*1.91f))+Cos(root.z*1.47f);
+                float vigor=Clamp(.51f+.29f*wave);
+                float height=(.12f+.43f*vigor)*(.58f+.68f*Rand());
+                int tip=Mix(0x779c57,0xe6b663,Clamp(.24f+.61f*Rand()-.39f*vigor));
+                bool draw=root.y>.08f && world.FloorAt(root.x,root.z)==null;
+                for(int j=0;j<8;j++)
+                {
+                    var d=Radial(j*2.4f+Rand());
+                    var p=root+d*(.075f+.25f*Rand())-Up*.037f;
+                    float h=height*(.45f+.62f*Rand());
+                    if(!draw)continue;
+                    var side=V.Cross(Up,d)*(.012f+.051f*h);
+                    var bend=p+Up*(h*.62f)+d*(h*.19f);
+                    int k=grass.Add(p-side,0x243b2c);
+                    grass.Add(p+side,0x30422c);
+                    grass.Add(bend+side*.61f,0x567136);grass.Mark(.32f*h,0,0,0);
+                    grass.Add(bend-side*.61f,0x667e42);grass.Mark(.32f*h,0,0,0);
+                    grass.Add(p+Up*h+d*(h*.62f),tip);grass.Mark(h,0,0,0);
+                    grass.Quad(k,k+1,k+2,k+3);grass.Tri(k+3,k+2,k+4);
+                }
+            }
+            random=state;
+        }
         int[] original, wild;
         int floorRevision;
 
@@ -15,6 +49,7 @@ namespace Genesis
         {
             if(floorRevision==world.FloorRevision)return false;
             floorRevision=world.FloorRevision;
+            Sow();
             // Keep the seed geometry intact so vegetation returns on dismantling.
             flora.indexCount=0;
             var v=flora.vertices;
@@ -260,6 +295,26 @@ namespace Genesis
                     int tint=Mix(shade,light,(.34f+.4f*t)*(.72f+.47f*Rand()));
                     flora.Add(root+(branch*.57f+Up*.025f)*h,tint);
                     flora.Add(tip,Mix(shade,tint,j%2==0?.87f:.18f));
+                }
+                // Give each bough a fine, irregular fringe. Preserve the seed
+                // cursor so resource locations in existing worlds stay put.
+                if(h>4 && i%2==0)
+                for(int j=0;j<sides;j+=2)
+                {
+                    int k=3*(start+j*2+1);
+                    V tip=new V(flora.vertices[k],flora.vertices[k+1],flora.vertices[k+2]);
+                    V arm=tip-root;
+                    V normal=V.Cross(arm,Up).Unit;
+                    for(int f=0;f<6;f++)
+                    {
+                        float along=.48f+.084f*f;
+                        var pos=root+arm*along;
+                        var outwards=normal*((f%2==0?1:-1)*(.034f+.012f*Sin(j+f+i))*h);
+                        int idx=flora.Add(pos+Up*(h*.042f),Mix(shade,light,.32f));
+                        flora.Add(pos+arm*.22f,shade);
+                        flora.Add(pos+outwards+arm*.24f-Up*(h*(.04f+.03f*Cos(f+j))),Mix(shade,light,.53f+.35f*Sin(j+f)));
+                        flora.Tri(idx,idx+1,idx+2);
+                    }
                 }
                 // Short split spurs under the tips break up the lower silhouette.
                 if (h>4 && i<4)

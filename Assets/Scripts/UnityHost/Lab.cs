@@ -23,7 +23,7 @@ namespace Genesis
         readonly Rig previewRig=new Rig();
         readonly Animal preview=new Animal();
         readonly Geometry berries=new Geometry();
-        Surface land, foliage, water, foodMesh, joints;
+        Surface land, foliage, grass, water, foodMesh, joints;
         Surface[] population;
         Habitat habitat;
         readonly CampMesh campMesh=new CampMesh();
@@ -73,6 +73,7 @@ namespace Genesis
             bones=CreateMaterial("GenesisBones");
             land=new Surface(labRoot.transform,"Meadow",surface,false);
             foliage=new Surface(labRoot.transform,"Flora",surface,false);
+            grass=new Surface(labRoot.transform,"Meadow grass",surface,false);
             foodMesh=new Surface(labRoot.transform,"Fruit",surface,true);
             scenery=new Material(surface);
             scenery.SetFloat("_Scenery",1);
@@ -121,6 +122,7 @@ namespace Genesis
             habitat.Build(world);
             land.Upload(habitat.ground);
             foliage.Upload(habitat.flora);
+            grass.Upload(habitat.grass);
             lastFoodMask=-1;
         }
 
@@ -263,7 +265,7 @@ namespace Genesis
             DrawFood();
             if(campRevision!=world.Revision)
             {
-                if(habitat.RefreshPlots())foliage.Upload(habitat.flora);
+                if(habitat.RefreshPlots()){foliage.Upload(habitat.flora);grass.Upload(habitat.grass);}
                 habitat.RefreshResources();
                 resources.Upload(habitat.resources);
             }

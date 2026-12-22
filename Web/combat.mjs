@@ -8,7 +8,7 @@ const browser=await chromium.launch({
   args:['--enable-unsafe-swiftshader']
 })
 try{
-  const page=await browser.newPage({viewport:{width:1280,height:800}})
+  const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:Number(process.env.GENESIS_TEST_SCALE||1)})
   const errors=[]
   page.on('pageerror',e=>console.error(e)||errors.push(String(e)))
   page.on('console',m=>{if(m.type()==='error')console.error(m.text())||errors.push(m.text())})
@@ -28,7 +28,8 @@ try{
   const tick=async(n=1)=>page.evaluate(n=>{for(let i=0;i<n;i++)window.drawFrame()},n)
   const click=async selector=>page.evaluate(s=>document.querySelector(s).click(),selector)
   const shot=async label=>{
-    await page.screenshot({path:'../Builds/'+label+'.png'})
+    // The screenshot waits for all fixed steps queued on software WebGL.
+    await page.screenshot({timeout:120000,path:'../Builds/'+label+'.png'})
     console.log(label,await page.evaluate(()=>['#wood','#stone','#fieldStatus','#toast'].map(s=>document.querySelector(s).textContent)))
   }
   await tick()
@@ -70,7 +71,9 @@ try{
     await tick(7)
   }
   await shot('Slain')
-  assert.equal((await read()).hunt.kills,1)
+  const victory=await read()
+  assert.equal(victory.hunt.kills,1)
+  assert.equal(victory.supplies.meat,2)
   await stage(100,true)
   assert.match(await page.textContent('#threat span'),/Siege/)
   await tick(6)
