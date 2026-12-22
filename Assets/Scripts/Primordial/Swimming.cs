@@ -46,9 +46,11 @@ namespace Genesis
                 if (c.kind == 1)
                 {
                     Graze(c, dt);
+                    if (Within(p.x-c.x, p.y-c.y, p.radius+1) && p.bite<.12f) p.bite=.74f;
                     if (Within(p.x-c.x, p.y-c.y, p.radius+.45f*c.radius))
                     {
                         c.cooldown = 8;
+                        p.bite=1;
                         Collect(2);
                     }
                 }
@@ -72,6 +74,7 @@ namespace Genesis
             {
                 if (f.cooldown > 0 || !Within(f.x-c.x, f.y-c.y, reach)) continue;
                 f.cooldown = 12;
+                c.bite=Math.Max(.54f,c.bite);
                 Collect(1);
                 if (choice) return;
             }
@@ -138,6 +141,7 @@ namespace Genesis
             Swim(c, target.x-c.x, target.y-c.y, 3.05f + difficulty*.55f, dt);
             float dx = target.x-c.x, dy = target.y-c.y;
             if (!Within(dx, dy, .86f*(target.radius+c.radius))) return;
+            c.bite=1;
             if (target != p)
             {
                 target.cooldown = 8;
@@ -148,6 +152,9 @@ namespace Genesis
                                          / (1+.35f*traits[1]));
             dead = health == 0;
             hurt = Invulnerable;
+            p.flinch=1;
+            woundX=p.x;
+            woundY=p.y;
             float recoil = 7 / Math.Max(.01f, Root(Square(dx,dy)));
             p.vx = dx*recoil;
             p.vy = dy*recoil;
@@ -163,6 +170,10 @@ namespace Genesis
 
         void Swim(Cell c, float dx, float dy, float speed, float dt)
         {
+            // A short power stroke and a longer glide. Steering input still wins
+            // over drift, and the zero-mean pulse leaves cruising speed intact.
+            float thrust = Sin(c.phase*2);
+            speed *= 1 + .105f*thrust;
             float scale = speed / Math.Max(.001f, Root(Square(dx,dy)));
             float currentX = .16f*Sin(.17f*c.y + time*.63f);
             float currentY = .16f*Cos(.18f*c.x + time*.52f);
@@ -172,14 +183,20 @@ namespace Genesis
             c.y += c.vy*dt;
             Constrain(c);
             float velocity = Root(Square(c.vx,c.vy));
-            if (velocity > .22f)
+            float yawRate=0;
+            if (velocity > .27f)
             {
                 float delta = ((float)Math.Atan2(c.vy,c.vx)-c.angle)%Tau;
                 if (delta > Math.PI) delta -= Tau;
                 if (delta < -Math.PI) delta += Tau;
-                c.angle = (c.angle + delta*dt*11)%Tau;
+                yawRate = Clamp(delta*10,-8.6f,8.6f);
+                c.angle = (c.angle + yawRate*dt)%Tau;
             }
-            c.phase = (c.phase + dt*(3 + 1.3f*velocity))%Tau;
+            c.bank += (yawRate/8.6f - c.bank)*(1-(float)Math.Exp(-dt*7));
+            c.phase = (c.phase + dt*(1.95f + 1.57f*velocity))%Tau;
+            c.respiration = (c.respiration + dt*(2.45f+.21f*velocity))%Tau;
+            c.bite = Math.Max(0,c.bite-dt*3.1f);
+            c.flinch = Math.Max(0,c.flinch-dt*1.9f);
         }
 
         static void Constrain(Cell c)

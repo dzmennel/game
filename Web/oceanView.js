@@ -25,9 +25,11 @@ void main(){
   float cloud=noise(q+vec2(0,t*.04))*.6+noise(q*2.-t*.03)*.4;
   float sun=exp(-3.4*length(vec2((uv.x-.76)*1.28,h-1.12)));
   float beam=(streak*.82+.12)*sun*(.9+cloud);
-  vec3 col=mix(vec3(.012,.035,.104),vec3(.005,.26,.36),h*.68+cloud*.38);
-  col+=vec3(.18,.95,.99)*beam;
-  col+=vec3(.015,.18,.17)*exp(-7.*length((uv-vec2(.68,.51))))*title;
+  vec3 col=mix(vec3(.006,.014,.032),vec3(.014,.115,.145),h*.68+cloud*.38);
+  col+=vec3(.22,.73,.79)*beam;
+  col+=vec3(.019,.143,.163)*exp(-7.*length((uv-vec2(.68,.51))))*title;
+  col+=vec3(.32,.021,.036)*exp(-4.3*length((uv-vec2(.78,.15))*vec2(.86,1.4)))*cloud;
+  col+=.013*(hash(gl_FragCoord.xy)-.5);
   col*=mix(1.,.5+.53*smoothstep(.12,.76,uv.x),title);
   col*=.55+.48*(1.-smoothstep(.30,.77,length(uv-.5)));
   float wall=length(p+center)-edge;
@@ -56,8 +58,8 @@ function texture(bubble=false){
 }
 
 // Pack hundreds of translucent lights into one draw call.
-function luminous(scene,capacity,map,opacity){
-  const material=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity})
+function luminous(scene,capacity,map,opacity,blending=T.AdditiveBlending){
+  const material=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,blending,opacity})
   const batch=new T.InstancedMesh(new T.PlaneGeometry(),material,capacity)
   batch.frustumCulled=false
   scene.add(batch)
@@ -95,8 +97,8 @@ function garden(scene,random,clock){
     const width=.005+random()*.013, dx=(random()-.5)*.12
     const z=-9+layer, bend=random()*6
     const start=positions.length/3
-    const base=new T.Color([0x063049,0x031d36,0x020d26][layer])
-    const tip=new T.Color([0x095264,0x073a50,0x05253b][layer])
+    const base=new T.Color([0x071421,0x040c16,0x02070c][layer])
+    const tip=new T.Color([0x183a40,0x0b252f,0x081820][layer])
     for(let k=0;k<=14;k++){
       const u=k/14
       const mid=x+dx*u+.013*Math.sin(u*6+bend)
@@ -132,27 +134,33 @@ export function createOceanView(renderer){
   backdropMesh.renderOrder=-100
   scene.add(backdropMesh)
   const bed=garden(scene,random,clock)
-  const key=new T.DirectionalLight(0xfff1d4,2.4),rim=new T.DirectionalLight(0x53eeff,2.8)
+  const key=new T.DirectionalLight(0xffedda,2.25),rim=new T.DirectionalLight(0x68e8fe,3.8)
   key.position.set(-3,5,5)
   rim.position.set(4,2,-3)
-  scene.add(key,rim,new T.HemisphereLight(0xb8efff,0x987ade,1.88))
+  scene.add(key,rim,new T.HemisphereLight(0xa2d7ee,0x974251,1.25))
   const material=new T.MeshPhongMaterial({vertexColors:true,specular:0x676c78,shininess:51})
   material.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
       float edge=pow(1.-clamp(normal.z,0.,1.),3.);
-      outgoingLight+=edge*(.19*diffuseColor.rgb+vec3(.018,.096,.14));
+      outgoingLight+=smoothstep(.48,.97,diffuseColor.g)*diffuseColor.rgb*.61;
+      outgoingLight+=vec3(.074,.006,.003)*max(0.,-normal.y);
+      outgoingLight+=edge*(.19*diffuseColor.rgb+vec3(.01,.055,.086));
       #include <opaque_fragment>`)
   }
   const glow=texture()
   const dust=luminous(scene,650,glow,.78)
-  const bubbles=luminous(scene,75,texture(true),.44)
+  const bubbles=luminous(scene,140,texture(true),.38)
+  const blood=luminous(scene,16*52,glow,1,T.NormalBlending)
+  const clots=luminous(scene,16*18,texture(true),.83,T.NormalBlending)
+  const trail=[]
+  let lastTime=-1
   const sparks=Array.from({length:225},()=>[random(),random(),random(),random()])
   const food=new T.InstancedMesh(new T.IcosahedronGeometry(.144,1),new T.MeshPhongMaterial({
     color:0xffbe31,emissive:0xff9a0b,emissiveIntensity:.72,specular:0xffeb93
   }),300)
   food.frustumCulled=false
   scene.add(food)
-  const cells=[],data=new Float32Array(720),m=new T.Matrix4()
+  const cells=[],data=new Float32Array(768),m=new T.Matrix4()
   function add(obj,i){
     cells[i]=obj
     obj.castShadow=obj.receiveShadow=false
@@ -160,13 +168,13 @@ export function createOceanView(renderer){
   }
   function measure(title){
     const ratio=innerWidth/innerHeight
-    const h=title?Math.max(5.1,(innerWidth<700&&innerHeight>570?6.5:10.1)/ratio):Math.max(17,13/ratio)
+    const h=title?Math.max(5.1,(innerWidth<700&&innerHeight>570?6.7:10.65)/ratio):Math.max(14.5,12/ratio)
     return [h*ratio,h]
   }
   function render(title,time){
     const [w,h]=measure(title)
     const mobile=innerWidth<700&&innerHeight>570
-    const x=title?(mobile?1.12:-w*.113):data[0],y=title?(mobile?-h*.245:-.16):data[1]
+    const x=title?(mobile ? .94 : -w*.123):data[0],y=title?(mobile?-h*.245:-.16):data[1]
     const t=title?time:data[7]
     clock.value=t
     uniforms.title.value=title?1:0
@@ -181,22 +189,57 @@ export function createOceanView(renderer){
     bed.position.set(x,y,0)
     dust.reset()
     bubbles.reset()
+    blood.reset()
+    clots.reset()
+    if(title||t<lastTime||t-lastTime>.5)trail.length=0
+    if(!title){
+      // Drifting bubbles mark the actual stroke path through a turn.
+      if(!trail.length||t-trail.at(-1).time>.028){
+        trail.push({x,y,time:t,phase:data[19]})
+        if(trail.length>40)trail.shift()
+      }
+      for(const point of trail){
+        const age=t-point.time
+        if(age>1.12||Math.hypot(x-point.x,y-point.y)<1.1)continue
+        for(const side of [-1,1]){
+          const a=point.phase+age*1.6
+          const reach=side*(.35+age*.51)
+          bubbles.put(point.x+reach*Math.sin(a),point.y+age*.62+reach*Math.cos(a),
+                      -1,.16*(1.12-age),0x68d4ca)
+        }
+      }
+      for(let i=0;i<data[18];i++){
+        const j=720+3*i, age=data[j+2], scale=1-age
+        const surge=1-Math.exp(-age*5)
+        for(let k=0;k<52;k++){
+          const a=k*2.4+i+age*(.28+Math.sin(k)*.35)
+          const r=surge*(.23+.053*k)*(.8+.24*Math.cos(k*11))
+          const px=data[j]+r*Math.cos(a)+.21*Math.sin(k+age*6)
+          const py=data[j+1]+r*Math.sin(a)+.65*age
+          const tint=k%3?0x9e0017:0xe12226
+          const size=(k<18?2.45:1.04)*(.4+age)*scale
+          blood.put(px,py,k<11?-.7:1.67,size,tint)
+          if(k%3===0)clots.put(px,py,1.72,.124*scale,0xe31624)
+        }
+      }
+    }
+    lastTime=t
     // Particles follow the current at several depths.
     const wrap=n=>n-Math.floor(n)
     for(let i=0;i<sparks.length;i++){
       const [u,v,depth,s]=sparks[i]
       const a=x+w*1.14*(wrap(u-x/w*.77+Math.sin(t*.25+depth*30)*.008)-.5)
       const b=y+h*1.14*(wrap(v-y/h*.78+t*(.005+depth*.017))-.5)
-      if(i<43)bubbles.put(a,b,-4,h*(.005+.046*s**4),0x77d4e4)
-      else dust.put(a,b,depth>.9?3:-3,h*(.003+.009*s+(i%13===0?.065:0)),i%6?0x4cbdce:0xffd474)
+      if(i<43)bubbles.put(a,b,-4,h*(.005+.046*s**4),0x5795a4)
+      else dust.put(a,b,depth>.9?3:-3,h*(.003+.009*s+(i%13===0?.065:0)),i%6?0x428797:0xf78950)
     }
     for(let i=0;i<cells.length;i++){
       if(!cells[i])continue
       const j=20+4*i
       cells[i].visible=title?i===0:(i<data[14]&&data[j+3]>0)
       if(!cells[i].visible)continue
-      if(title)dust.put(0,0,-2,5.7,0x09959e)
-      else dust.put(data[j],data[j+1],-2,data[j+3]*5,[0x29fbe2,0x9257ff,0xff2b49,0x248fbd][data[j+2]])
+      if(title)dust.put(0,0,-2,5.7,0x046373)
+      else dust.put(data[j],data[j+1],-2,data[j+3]*5,[0x119786,0x78359a,0xff1a36,0x248fbd][data[j+2]])
     }
     food.count=0
     if(!title){
@@ -211,9 +254,11 @@ export function createOceanView(renderer){
     }else{
       for(let i=0;i<17;i++){
         const a=.47*i,b=1.6+.4*Math.cos(i*13+t*.3)
-        dust.put(Math.cos(a)*b,Math.sin(a)*b,-1,.04+.16*(i%4)/3,0xffcc72)
+        dust.put(Math.cos(a)*b,Math.sin(a)*b,-1,.04+.16*(i%4)/3,0xce573d)
       }
     }
+    blood.upload()
+    clots.upload()
     bubbles.upload()
     dust.upload()
     renderer.render(scene,camera)

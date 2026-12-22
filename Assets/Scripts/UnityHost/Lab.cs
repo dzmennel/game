@@ -58,7 +58,7 @@ namespace Genesis
 
         void StartWorld()
         {
-            labRoot=new GameObject("Wezenlab");
+            labRoot=new GameObject("Creature lab");
             labRoot.transform.SetParent(transform,false);
             surface=CreateMaterial("GenesisLit");
             river=new Material(surface);
@@ -71,10 +71,10 @@ namespace Genesis
             joints.renderer.shadowCastingMode=ShadowCastingMode.Off;
             water=new Surface(labRoot.transform,"Stream",river,false);
             var plane=new Geometry();
-            plane.Add(new V(-60,0,-60),0x40c6d1);
-            plane.Add(new V(-60,0,60),0x40c6d1);
-            plane.Add(new V(60,0,60),0x40c6d1);
-            plane.Add(new V(60,0,-60),0x40c6d1);
+            plane.Add(new V(-60,0,-60),0x1e535b);
+            plane.Add(new V(-60,0,60),0x1e535b);
+            plane.Add(new V(60,0,60),0x1e535b);
+            plane.Add(new V(60,0,-60),0x1e535b);
             plane.Quad(0,1,2,3);
             water.Upload(plane);
             LoadWorld(World.Create(7319));
@@ -235,10 +235,10 @@ namespace Genesis
             float dusk=Mathf.Exp(-17*sun*sun);
             sunlight.transform.rotation=Quaternion.LookRotation(
                 new Vector3(13*Mathf.Sin(day),-7-14*Mathf.Abs(sun),-10));
-            sunlight.color=Color.Lerp(new Color(.45f,.6f,1),new Color(1,.94f,.85f),k);
+            sunlight.color=Color.Lerp(new Color(.45f,.6f,1),new Color(1,.84f,.71f),k);
             sunlight.intensity=.3f+.72f*k;
-            Color sky=Color.Lerp(new Color(.09f,.16f,.31f),new Color(.66f,.88f,1),k);
-            sky=Color.Lerp(sky,new Color(1,.67f,.5f),.74f*dusk);
+            Color sky=Color.Lerp(new Color(.07f,.11f,.17f),new Color(.59f,.58f,.56f),k);
+            sky=Color.Lerp(sky,new Color(.78f,.36f,.25f),.74f*dusk);
             lens.backgroundColor=sky;
             Shader.SetGlobalColor("_GenesisSky",QualitySettings.activeColorSpace==ColorSpace.Linear?sky.linear:sky);
             Shader.SetGlobalFloat("_GenesisDay",k);

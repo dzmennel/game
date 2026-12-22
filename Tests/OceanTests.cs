@@ -1,5 +1,6 @@
 using System;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Genesis
 {
@@ -20,6 +21,8 @@ namespace Genesis
             IntroAndReplay();
             Survival();
             Interactions();
+            LegacyPose();
+            TurningAndImpacts();
             BrokenSaves();
             for (int difficulty = 0; difficulty < 3; ++difficulty)
                 PlayCampaign(17, difficulty);
@@ -155,6 +158,51 @@ namespace Genesis
             Check(!w.Evolve(0) && final == Save(w), "advanced beyond final mutation");
         }
 
+        static void LegacyPose()
+        {
+            var w=Intro();
+            var legacy=JsonNode.Parse(Save(w));
+            legacy.AsObject().Remove("woundX");
+            legacy.AsObject().Remove("woundY");
+            foreach(var cell in legacy["cells"].AsArray())
+                foreach(string field in new[]{"bite","bank","flinch","respiration"})
+                    cell.AsObject().Remove(field);
+            var loaded=legacy.Deserialize<Ocean>(Options);
+            Check(loaded.Valid() && loaded.choice && loaded.Evolve(0),"1.2 save migration");
+            loaded.Step(.3f,0,1,false);
+            Check(loaded.cells[0].respiration>0 && loaded.Valid(),"legacy motion failed to restart");
+        }
+
+        static void TurningAndImpacts()
+        {
+            var w=Ocean.Create(9,1);
+            Cell p=w.cells[0];
+            float peak=0;
+            for(int i=0;i<40;i++)
+            {
+                float heading=p.angle;
+                w.Step(Frame,0,1,false);
+                Check(Math.Abs(p.angle-heading)<.15f,"angular snap");
+                peak=Math.Max(peak,p.bank);
+            }
+            Check(peak>.38f && p.bank<.12f && p.respiration>0,"turn momentum or breathing");
+            var buffer=new float[Ocean.BurstCapacity*3];
+            Check(w.Bursts(buffer,0)==0,"spurious blood at spawn");
+            var hunter=w.cells[16];
+            hunter.x=p.x;
+            hunter.y=p.y;
+            w.time=7;
+            w.Step(Frame,0,0,false);
+            Check(p.flinch>0 && hunter.bite>0 && w.Bursts(buffer,0)>0,"missing bite response");
+            float x=buffer[0],y=buffer[1];
+            w.Step(.4f,1,0,true);
+            Check(w.Bursts(buffer,0)>0 && buffer[0]==x && buffer[1]==y && buffer[2]>.2f &&
+                Math.Abs(p.x-x)>.1f,"wound trail followed player");
+            Check(Copy(w).Valid(),"impact state failed to reload");
+            w.Step(1.05f,1,0,true);
+            Check(p.flinch==0 && w.hurt==0,"impact failed to subside");
+        }
+
         static void BrokenSaves()
         {
             var w = Intro();
@@ -167,6 +215,9 @@ namespace Genesis
             }
             Reject(o => o.version++);
             Reject(o => o.cells = null);
+            Reject(o => o.cells[0].bite=1.5f);
+            Reject(o => o.cells[0].bank=float.NaN);
+            Reject(o => o.woundX=87);
             Reject(o => o.cells[1].kind = 2);
             Reject(o => o.cells[0].vx = float.NaN);
             Reject(o => o.cells[0].radius = 1.5f);

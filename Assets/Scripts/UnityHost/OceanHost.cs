@@ -17,6 +17,7 @@ namespace Genesis
         bool oceanPaused;
         Material abyss, cellSkin, pollen;
         Surface specks;
+        readonly float[] plumes=new float[Ocean.BurstCapacity*3];
         readonly Geometry spores=new Geometry();
         readonly Cell hero=new Cell { radius=1.18f,angle=2.8f };
         readonly int[] natural=new int[4];
@@ -25,7 +26,6 @@ namespace Genesis
 
         void InitOcean()
         {
-            english=PlayerPrefs.GetInt("Genesis.en",0)==1;
             oceanRoot=new GameObject("Primordial");
             oceanRoot.transform.SetParent(transform,false);
             abyss=CreateMaterial("GenesisAbyss");
@@ -73,7 +73,7 @@ namespace Genesis
             {
                 World child=World.Create(ocean.seed);
                 child.animals[0].gene=ocean.Descendant();
-                Restore(Snapshot.Capture(child,T("Oerleven","First life")));
+                Restore(Snapshot.Capture(child,"First life"));
             }
             nextSave=Time.unscaledTime+45;
         }
@@ -102,7 +102,7 @@ namespace Genesis
             catch(Exception ex)
             {
                 Debug.LogException(ex);
-                Notify(T("Opslag niet toegankelijk","Save unavailable"));
+                Notify("Save unavailable");
                 return null;
             }
         }
@@ -122,14 +122,14 @@ namespace Genesis
                 if(hand)
                 {
                     manual=copy;
-                    Notify(T("Leven opgeslagen","Life saved"));
+                    Notify("Life saved");
                 }
                 else automatic=copy;
             }
             catch(Exception ex)
             {
                 Debug.LogException(ex);
-                Notify(T("Opslaan mislukt","Save failed"));
+                Notify("Save failed");
             }
         }
 
@@ -164,12 +164,10 @@ namespace Genesis
                 }
                 if(!ocean.dead && (ocean.choice || Time.unscaledTime>=oceanSaveAt)) SaveOcean(false);
             }
-            lens.orthographicSize=titleScreen?3:8.5f;
-            hero.phase=waveTime*2.8f;
-            hero.angle=2.8f+.08f*Mathf.Sin(waveTime);
+            lens.orthographicSize=titleScreen?3:7.25f;
+            hero.DisplayPose(waveTime);
             hero.x=.82f*lens.aspect;
-            hero.radius=Mathf.Min(1.1f,.62f*lens.aspect);
-            hero.y=.12f*Mathf.Sin(waveTime*.86f);
+            hero.radius=Mathf.Min(1.09f,.56f*lens.aspect);
             Cell owner=titleScreen?hero:ocean.cells[0];
             lens.transform.SetPositionAndRotation(titleScreen?new Vector3(0,0,18):new Vector3(-owner.x,owner.y,18),
                 Quaternion.Euler(0,180,0));
@@ -199,6 +197,22 @@ namespace Genesis
                 spores.Add(new V(f.x+.63f,f.y+.63f,-.4f),0xffff00);
                 spores.Add(new V(f.x-.63f,f.y+.63f,-.4f),0x00ff00);
                 spores.Quad(k,k+1,k+2,k+3);
+            }
+            int clouds=ocean.Bursts(plumes,0);
+            for(int i=0;i<clouds;i++)
+            {
+                float age=plumes[i*3+2],x=plumes[i*3],y=plumes[i*3+1];
+                for(int j=0;j<28;j++)
+                {
+                    float a=2.4f*j+age, d=(.3f+j*.106f)*(1-Mathf.Exp(-age*5));
+                    float r=(j<8?.5f+age:.09f)*(1-age);
+                    float px=x+d*Mathf.Cos(a), py=y+d*Mathf.Sin(a)+age*.38f;
+                    int k=spores.Add(new V(px-r,py-r,1.58f),0x0000ff);
+                    spores.Add(new V(px+r,py-r,1.58f),0xff00ff);
+                    spores.Add(new V(px+r,py+r,1.58f),0xffffff);
+                    spores.Add(new V(px-r,py+r,1.58f),0x00ffff);
+                    spores.Quad(k,k+1,k+2,k+3);
+                }
             }
             specks.Upload(spores);
         }

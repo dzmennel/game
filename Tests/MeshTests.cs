@@ -83,6 +83,33 @@ namespace Genesis
                 if (oldColors[j]!=g.colors[j]) changed++;
             }
             if (changed<g.count/2) throw new Exception("Color edit did not reach skin");
+            Articulation(mesh, a, rig.pose);
+        }
+
+        static void Articulation(BioMesh mesh, Animal a, Pose p)
+        {
+            // Hosts retain the index buffer while the pose animates.
+            var g=mesh.geo;
+            p.jaw=0;
+            p.toePitch[0]=0;
+            mesh.Build(a,p,true);
+            var triangles=g.indices.AsSpan(0,g.indexCount).ToArray();
+            var rest=new V[g.count];
+            for (int i=0;i<g.count;i++) rest[i]=Vertex(g,i);
+            p.jaw=1;
+            p.toePitch[0]=.6f;
+            mesh.Build(a,p,true);
+            VerifyMesh(g,a,true);
+            if (rest.Length!=g.count || !g.indices.AsSpan(0,g.indexCount).SequenceEqual(triangles))
+                throw new Exception("Animation changed creature topology");
+            int lowered=0, flexed=0;
+            for (int i=0;i<g.count;i++)
+            {
+                V v=Vertex(g,i);
+                if (rest[i].y-v.y>.12f*a.gene.size && (rest[i]-p.head).Magnitude<a.gene.size) lowered++;
+                if ((v-rest[i]).Magnitude>.04f*a.gene.size && (rest[i]-p.feet[0]).Magnitude<.4f*a.gene.size) flexed++;
+            }
+            if (lowered<150 || flexed<50) throw new Exception("Jaw or claws failed to articulate");
         }
     }
 }

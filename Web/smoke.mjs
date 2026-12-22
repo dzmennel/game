@@ -32,6 +32,8 @@ try{
   }
   await click('#goLab')
   await click('#pause')
+  assert.equal(await page.textContent('#editor small'),'YOUR CREATURE')
+  assert.equal(await page.getAttribute('#reset','title'),'Reset camera')
   await page.screenshot({path:'../Builds/Genesis.png'})
   await click('#legs button:nth-child(3)')
   await click('#colors button:nth-child(2)')
@@ -55,7 +57,7 @@ try{
   await click('#compare button:nth-child(3)')
   assert.deepEqual((await save()).world,beforePreview.world)
   await page.waitForSelector('#toast',{state:'hidden'})
-  await page.screenshot({path:'../Builds/Afstamming.png'})
+  await page.screenshot({path:'../Builds/Lineage.png'})
   await click('#succeed')
   const born=await save()
   const entry=born.world.lineage[0]
@@ -72,7 +74,8 @@ try{
   assert.equal((await save()).world.generation,2)
   console.log('PASS editing, mutation, history, preview isolation, two generations')
   await click('#settings')
-  await page.selectOption('#lang',{label:'English'})
+  assert.equal(await page.textContent('#dialog h2'),'Settings')
+  assert.equal(await page.locator('#lang').count(),0)
   const download=page.waitForEvent('download')
   await click('#export')
   const exported=JSON.parse(await readFile(await (await download).path(),'utf8'))
@@ -143,5 +146,5 @@ try{
   await click('#goLab')
   assert.equal((await save()).world.seed,-42)
   assert.deepEqual(errors,[])
-  console.log('PASS offline bundle, language, movement, single step, feet, night, seed and autosave')
+  console.log('PASS offline bundle, English UI, movement, single step, feet, night, seed and autosave')
 }finally{await browser.close()}

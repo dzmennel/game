@@ -67,7 +67,7 @@ namespace Genesis
             if(!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone,BuildTarget.StandaloneWindows64))
                 throw new InvalidOperationException("Windows Build Support is required.");
             Initialize();
-            foreach(var name in new[]{"GenesisLit","GenesisBones"})
+            foreach(var name in new[]{"GenesisLit","GenesisBones","GenesisCell","GenesisAbyss","GenesisSpores"})
             {
                 var shader=Resources.Load<Shader>(name);
                 if(!shader || ShaderUtil.ShaderHasError(shader))

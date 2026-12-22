@@ -1,63 +1,69 @@
 # Genesis · Echoes of Life
 
-**Technology Demonstrator 1.2 — Microkosmos**
+**1.3 — Abyss**
 
-Begin als een zwemmende cel en kies vier mutaties. Of open direct het wezenlab. Ontwerp een landdier, bekijk zijn bewegingen en kies hoe de volgende generatie eruitziet. De wereld bevat een weide, een rivier, 45 voedselplekken en zeven andere grazers.
+Hunt through a dark ocean as a bioluminescent swimmer, evolve four times, then take your descendant into the creature lab. You can also open the lab directly to build and animate a land animal with two to eight legs.
 
-## Spelen
+This English-language prototype includes predation, sharp teeth and visible blood in the water.
 
-Download [Genesis 1.2 voor de browser](Releases/Genesis-1.2.zip). Pak het archief uit en open `Genesis.html` in een recente desktopbrowser met WebGL 2, WebAssembly en lokale opslag. Het bestand bevat alle middelen die het spel nodig heeft. Als je browser lokale bestanden blokkeert, voer je in de uitgepakte map `python -m http.server 3000 --bind 127.0.0.1` uit en ga je naar `http://127.0.0.1:3000/Genesis.html`.
+## Play offline
 
-### Microkosmos
+Download [Genesis 1.3](Releases/Genesis-1.3.zip), extract the archive and open `Genesis.html` in a recent desktop browser with WebGL 2, WebAssembly and local storage. The player includes the runtime, fonts and other assets. If your browser restricts local HTML, run `python -m http.server 3000 --bind 127.0.0.1` in the extracted folder and visit `http://127.0.0.1:3000/Genesis.html`.
 
-1. Kies **Nieuw leven**, een wereldseed en een moeilijkheidsgraad. Met dezelfde seed en moeilijkheidsgraad krijg je dezelfde beginsituatie.
-2. Houd **D** of **→** ingedrukt om de eerste vijf gouden sporen te eten. Zwem met WASD of de pijltjestoetsen. Shift verbruikt energie om te versnellen. In de browser kun je ook met de muis of je vinger de richting aanwijzen en vasthouden.
-3. Een spore levert één biomassa op, een paarse grazer twee. De vijf rode jagers zoeken zelf prooien. Op de kaart in de browser zie je de jagers, sporen en je eigen positie. Je cel groeit bij iedere maaltijd.
-4. Bij 5, 12, 21 en 32 biomassa kies je een aanpassing. Een zweepstaart verhoogt de snelheid, pantser dempt schade, een filter vergroot je bereik en fotosynthese herstelt leven en energie. Elke keuze geeft je ook een jong dat meehelpt voedsel te zoeken.
-5. Na de vierde mutatie kun je een landdier meenemen naar het lab. Pantser en filters bepalen het aantal poten. De vier eigenschappen bepalen de verhoudingen en de vaakst gekozen eigenschap bepaalt de kleur. In de browser pas je het huidige ontwerp aan en kun je dit ongedaan maken. In Unity begint de afstammeling in een nieuwe labwereld met de oceaanseed. Bewaar je oude labwereld eerst handmatig als je die wilt houden.
+### Watch the creatures move
 
-Met **Esc** of **P** pauzeer je de oceaan. Sla handmatig op via het pauzemenu of **Ctrl+S**. **Doorgaan** opent het laatste automatische controlepunt. De oceaan bewaart je voortgang bij de start, rond mutaties en elke 20 seconden speeltijd. Bij verlies blijft je laatste controlepunt staan. **Nieuw leven** overschrijft alleen de automatische oceaanopslag.
+[Watch the motion clip](Releases/Genesis-1.3-Motion.mp4) for a staged hunt and a walk-to-run transition. The clip uses fixed simulation steps with the interface hidden.
 
-### Wezenlab
+In **Creature lab**, select **Walk**, then **Run**. Drag to view the animal from the side. Watch how the shoulders settle over a supporting paw, the wrist folds on the way forward and the claws level out before contact. A quadruped moves from a four-beat walk to a diagonal trot. Longer bodies pass the step from one pair of limbs to the next. The head follows nearby fruit during manual travel. At rest the animal breathes, scans and sniffs.
 
-| Besturing | Actie |
+In **Lab**, inspect the skeleton and foot clearance. In the browser, use the speed button to slow playback to ¼ speed or pause and press the step button to advance by 1/60 second. The preview gaits do not use energy or eat fruit.
+
+### Ocean
+
+1. Select **New life**, choose a seed and difficulty, then select **Begin evolution**. Repeating the seed and difficulty recreates the starting conditions.
+2. Hold **D** or **→** to follow the first five golden spores. Swim with WASD or the arrow keys. Hold Shift to sprint. In the browser, hold the mouse or your finger in the direction you want to go.
+3. Spores give one biomass and purple grazers give two. Five red hunters pursue nearby prey. Watch the map for danger. The swimmer bends into turns, sweeps its fins and leaves bubbles in its wake. Bites release blood at the point of contact. The wounded creature recoils and is briefly protected from further hits.
+4. Choose a mutation at 5, 12, 21 and 32 biomass. A flagellum increases speed, armor reduces damage, a filter increases reach and photosynthesis restores health and energy. Each adaptation adds a young swimmer that helps gather food.
+5. The final choice unlocks a descendant. Armor and filters influence leg count. All four adaptations shape the body, and the most frequent trait determines color. In the browser, applying the descendant changes the current design and can be undone. Unity starts a new lab world using the ocean seed. Save your old world manually first if you want to keep it.
+
+Press **Esc** or **P** to pause. Save from the pause menu or with **Ctrl+S**. **Continue** opens the latest automatic checkpoint. The ocean saves on entry, around mutations and every 20 seconds of play. Death leaves the last checkpoint intact. Starting another life replaces the ocean autosave.
+
+### Land controls
+
+| Input | Action |
 |---|---|
-| WASD en Shift | Lopen en sprinten |
-| Rechtermuisknop ingedrukt en slepen | Camera draaien |
-| Muiswiel | Zoomen |
-| Spatie in de browser, P in Unity | Pauzeren en hervatten |
-| Esc | Instellingen en spelstanden |
-| F3 | Bewegingsdiagnostiek |
+| WASD, Shift | Move, sprint |
+| Hold right mouse and drag | Orbit the camera |
+| Mouse wheel | Zoom |
+| Space in the browser, P in Unity | Pause or resume |
+| Esc | Settings and saves |
+| F3 | Motion diagnostics |
 
-### Eerste experiment
+Choose **World** to explore the meadow and river with seven other grazers. Eating the first orange fruit increases size. Further growth happens every five fruits up to the size limit. Fruit returns after 24 simulation seconds. A day lasts three simulation minutes.
 
-1. Kies zes poten en een blauwe huid. Pas de lengte van poten, staart en lichaam aan. Kies **Lopen** of **Rennen** en bekijk de stappen in **Lab**. De looptest verbruikt geen voedsel of energie. Met WASD neem je zelf de besturing over.
-2. Ga naar **Afstamming**. Kies een partner en vergelijk A, B en C. Tijdens het vergelijken staat de wereld stil. In de browser kun je via de onderste knoppen beide ouders en het kind op dezelfde schaal bekijken.
-3. Kies **Speel als nakomeling**. Je bestuurt meteen een volwassen dier op dezelfde plek. De wereldtijd en andere dieren blijven behouden. De speler krijgt volle energie en een nieuwe voedselteller. De stamboom bewaart de laatste twaalf kruisingen. In de browser open je de geschiedenis met het klokicoon naast het generatienummer.
-4. Zoek in **Wereld** naar oranje vruchten. De eerste vrucht laat je dier groeien, daarna groeit het om de vijf vruchten tot de maximale schaal. Vruchten keren na 24 simulatieseconden terug. Een dag duurt drie simulatieminuten.
+### Lineage
 
-## Nieuw in 1.1
+Select a mate and compare offspring A, B and C. The world pauses during comparison. The browser lets you inspect each parent and the child at the same scale.
 
-- De eigenschappen van het nageslacht komen uit de twee ouders. De speler erft het aantal poten van één ouder. Bij elke verhouding varieert de bijdrage van elke ouder tussen 20 en 80 procent. Per kind verandert één verhouding nog eens 3 tot 8 procentpunten binnen de grenzen van de editor.
-- De kleur heeft twee allelen. De voorste kleur in het palet domineert. Een verborgen kleur kan een generatie later zichtbaar worden. De eerste dieren hebben twee gelijke kleurallelen. Een handmatige kleurwijziging overschrijft beide zolang de kleur afwijkt van de geërfde kleur.
-- De animatie bewaart geplante voeten tijdens kleine groeistappen en stuurt zwaaiende voeten om andere voeten heen. **Lab** toont de paslengte en de hoogte van elke voet. De browser kan met de stapknop de wereld precies 1/60 seconde vooruitzetten.
-- Spelstanden hebben versie 2. Versie 1 wordt bij inlezen opgewaardeerd naar generatie 0. De browser kan JSON exporteren en bij import een hele wereld of alleen lichaamsbouw en kleur overnemen. Alleen de hele wereld draagt de afstammingsgeschiedenis over.
+A child inherits the leg count of one parent. Each body proportion blends both parents' values with contributions between 20% and 80%. One proportion changes by another 3 to 8 percentage points within the editor limits. The earlier palette entry dominates when two color alleles differ. A carried color may emerge again later. A manual color change overrides both alleles while the selected color differs from the inherited one.
 
-## Spelstanden
+**Play as offspring** gives you an adult successor in the same location with full energy and a fresh food counter. Other animals and world time are preserved. The family tree keeps the last twelve pairings.
 
-De oceaan en het lab hebben elk een aparte handmatige en automatische opslag. In het lab wordt de automatische spelstand geladen zodra je het lab opent. Automatisch opslaan gebeurt elke 45 seconden tijdens het spelen en bij normaal afsluiten.
+## Saves
 
-De browser gebruikt lokale opslag per browserprofiel en herkomst. Gebruik voor het lab **Instellingen → Exporteren** voordat je van apparaat, bestandslocatie of poort wisselt. De oceaan heeft alleen lokale spelstanden. Import in het lab accepteert een geldig Genesis-JSON-bestand tot 1 MB. Unity gebruikt `Application.persistentDataPath`, controleert de tijdelijke JSON vóór vervanging en houdt reservekopieën bij.
+The ocean and lab each have separate manual and automatic slots. The lab loads its autosave on entry and saves every 45 seconds during play and on normal exit. Existing saves keep their user-entered names. Older ocean saves initialize the new motion fields at rest. The lab upgrades version 1 saves to version 2 at generation zero.
 
-## Ontwikkelen
+Browser storage is specific to the browser profile and origin. Use **Settings → Export** in the lab before changing device, path or port. Import accepts valid Genesis JSON up to 1 MB. Importing the whole world includes its lineage. Importing just the creature applies its body and color. Ocean saves are local only. Unity uses `Application.persistentDataPath`, checks temporary JSON before replacement and retains backup files.
 
-De oceaan gebruikt een XY-speelvlak. In `Primordial` verzorgt `Pond.cs` de wereldgeneratie, mutaties en validatie van spelstanden, `Swimming.cs` de simulatie en `CellMesh.cs` de geanimeerde lichamen. De browser en Unity gebruiken dezelfde C#-code en eigen renderers.
+## Develop and test
 
-De gedeelde C#-code in `Assets/Scripts` bevat de simulatie, de genetica, de wereldgeneratie, de lichaamsgeometrie en de animatie. `Core` gebruikt Y omhoog en Z vooruit. `Animation/Rig.cs` berekent per dier de stapfasen, tweedelige IK, ademhaling, blik en staart. `CreatureEditor/BioMesh.cs` bouwt de oppervlakken uit de pose. `Genetics/Inheritance.cs` houdt de toevalsreeks voor overerving gescheiden van die voor handmatige mutaties. Voorvertoningen gebruiken een apart skelet. De tijdelijke pose wordt na laden opnieuw berekend.
+The browser player uses .NET WebAssembly and Three.js. Unity and the browser share C# simulation, geometry and animation in `Assets/Scripts`. Each has its own renderer and interface.
 
-### Browser en tests
+- `Primordial/Swimming.cs` steps the ocean. `CellMesh.cs` integrates the turning and swimming waves along the spine and articulates the fins, gills and jaws. `Pond.cs` handles generation, evolution and save validation.
+- Land motion uses Y up and Z forward. `Animation/Rig.cs` calculates planted contacts, two-bone inverse kinematics, slope alignment, spine flexion, feeding and tail lag. `CreatureEditor/BioMesh.cs` builds the skin around the pose.
+- `Genetics/Inheritance.cs` keeps inheritance randomness separate from editor mutations. Previews use a dedicated skeleton. The pose is rebuilt after loading.
 
-Getest ontwikkelpad met .NET SDK 8.0.410, Node 24 en npm 11. De eerste installatie gebruikt NuGet en npm. Gebruik de projectmap als werkmap.
+From the project root, use .NET SDK 8.0.410, Node 24 and npm 11. The first setup needs NuGet and npm access.
 
 ```sh
 dotnet run --project Tests -c Release
@@ -67,20 +73,20 @@ npm run build
 npm test
 ```
 
-`npm run dev` start een ontwikkelserver. Herstart die na C#-wijzigingen. De webversie gebruikt .NET WebAssembly en Three.js en heeft een eigen interface en renderer. De build produceert `Web/dist` en één draagbaar bestand in `Builds/Genesis.html`. De bundelaar verwacht het .NET 8-bootformaat. Licenties voor de runtime, Three.js, Lucide en de lettertypen zijn opgenomen in het HTML-bestand.
+Run `npm run dev` for development. Restart after C# changes. The build outputs `Web/dist` and the portable `Builds/Genesis.html`. The latter includes licenses for the runtime, Three.js, Lucide and fonts.
 
-De browsertest gebruikt Chromium op `/usr/bin/chromium`. Stel `CHROMIUM` in voor een ander pad. Playwright biedt alleen het HTML-bestand aan en weigert verdere netwerkverzoeken. De cloudbrowser blokkeert rechtstreeks openen via het lokale bestandssysteem.
+The browser tests use Chromium at `/usr/bin/chromium`. Set `CHROMIUM` to override the executable. Playwright serves only the bundled HTML and rejects other network requests. The cloud browser restricts direct file access.
 
-### Unity-project en Windows
+### Unity and Windows
 
-Open de projectmap in een geactiveerde Unity 6000.7.1f1-editor met Windows Build Support. Laat URP 17.7.0 importeren. **Genesis → Prepare project** maakt de scène en rendererassets aan. Open `Assets/Scenes/Genesis.unity` en druk op Play. Gebruik de standaard Input Manager of Both. De editoropdracht **Genesis → Build Windows x64** maakt `Builds/Windows/Genesis.exe`. De uitvoermap moet bij elkaar blijven. Voor een batchbuild vanuit de projectmap kan het volgende commando worden gebruikt met het editorpad in `UNITY`.
+Open the project in an activated Unity 6000.7.1f1 editor with Windows Build Support and import URP 17.7.0. Run **Genesis → Prepare project** to create the scene and renderer assets. Open `Assets/Scenes/Genesis.unity` and press Play. Use the default Input Manager or Both. **Genesis → Build Windows x64** writes `Builds/Windows/Genesis.exe`. Keep the output directory together. For a batch build, set `UNITY` to the editor executable and run from the project root.
 
 ```sh
 "$UNITY" -batchmode -quit -projectPath "$PWD" -buildTarget Win64 -executeMethod Genesis.Build.Windows -logFile -
 ```
 
-## Grenzen en verificatie
+## Verification and limits
 
-De acht .NET-testgroepen behandelen beweging, simulatie, genetica, geometrie, terrein, opslag, de oceaancampagne op alle moeilijkheidsgraden en de animatie van de cellen. De Unity-runtimecode is apart gecompileerd tegen UnityEngine-referenties 2021.3.33. **Unity 6.7-import, editorcode, shaders, JsonUtility, Windows-speler en Unity Profiler zijn nog niet gecontroleerd.** De vereiste Unity-editor ontbreekt in de cloudomgeving. Het doel van 60 fps is nog niet op de doelhardware gemeten.
+Eight .NET suites cover movement, simulation, genetics, body geometry, terrain, saves, the ocean campaign on all difficulties and swimming geometry. The Unity runtime C# has also been compiled against UnityEngine 2021.3.33 references. Unity 6.7 import, editor scripts, shaders, JsonUtility, the Windows player and Unity Profiler require the Unity editor and remain unverified. Target hardware frame rate has not been measured.
 
-Dit laboratorium ondersteunt één familie van landdieren met twee tot acht poten. Snelle bochten en extreme verhoudingen kunnen nog overlap veroorzaken. Bomen en stenen zijn decoratief. De speler kiest een volwassen opvolger. Dracht, opgroeiende jongen en autonome voortplanting van de grazers zijn nog niet gesimuleerd. De microscopische fase is een korte speelbare proef. De overgang naar land gaat via het lab. De volgende tijdperken zijn nog niet uitgewerkt.
+The ocean is a short playable stage. The transition to land uses the lab. Later epochs, autonomous reproduction among land grazers and juvenile land animals are outside this build. Trees and rocks are decorative. Extreme proportions and tight turns can still cause limbs to overlap.

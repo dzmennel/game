@@ -4,7 +4,7 @@ using static Genesis.V;
 namespace Genesis
 {
     /// <summary>
-    /// River sprite phenotype. The mesh is swept along the articulated centre lines.
+    /// Ridgeback phenotype. The mesh is swept along the articulated centre lines.
     /// All lengths below are in resting body units. Only the final radii are
     /// scaled here, as the rig has already scaled the skeleton.
     /// </summary>
@@ -12,15 +12,16 @@ namespace Genesis
     {
         public Geometry geo = new Geometry();
 
-        const int Cream = 0xffedc7, Honey = 0xffba48, Coral = 0xff7161;
-        const int Peach = 0xffbd86, Ink = 0x11233b, Pearl = 0xffffed;
+        const int Cream = 0xb29c7b, Honey = 0x94452d, Coral = 0xa82d27;
+        const int Peach = 0xff7438, Ink = 0x090c14, Pearl = 0xffe6ae;
         static readonly V Up = new V(0,1,0);
         static readonly float[] Widths = {.434f,.47f,.475f,.455f,.43f,.44f,.466f,.464f,.424f};
         static readonly float[] Heights = {.41f,.44f,.47f,.48f,.46f,.46f,.46f,.442f,.397f};
-        static readonly float[] SkullZ = {-.545f,-.52f,-.46f,-.36f,-.24f,-.1f,.04f,.18f,.30f,.40f,.48f,.56f,.63f,.67f,.68f};
-        static readonly float[] SkullY = {.03f,.03f,.03f,.03f,.03f,.025f,.018f,0,-.024f,-.062f,-.098f,-.133f,-.15f,-.16f,-.16f};
-        static readonly float[] SkullW = {.065f,.185f,.307f,.427f,.521f,.575f,.59f,.568f,.515f,.441f,.357f,.28f,.191f,.095f,.032f};
-        static readonly float[] SkullH = {.058f,.155f,.265f,.37f,.453f,.494f,.504f,.478f,.425f,.35f,.28f,.212f,.145f,.074f,.024f};
+        // Skull profile narrows towards an elongated upper jaw.
+        static readonly float[] SkullZ = {-.46f,-.41f,-.33f,-.19f,-.06f,.06f,.16f,.24f,.32f,.41f,.52f,.65f,.73f,.78f,.81f};
+        static readonly float[] SkullY = {.02f,.02f,.02f,.01f,0,0,.005f,.016f,.015f,.009f,0,-.013f,-.02f,-.03f,-.04f};
+        static readonly float[] SkullW = {.06f,.242f,.352f,.445f,.47f,.456f,.433f,.374f,.323f,.28f,.255f,.249f,.231f,.177f,.061f};
+        static readonly float[] SkullH = {.06f,.196f,.289f,.348f,.36f,.345f,.312f,.268f,.224f,.191f,.166f,.151f,.134f,.11f,.039f};
 
         // Reused for each connected piece. Stations go from base to tip.
         readonly V[] points = new V[32];
@@ -53,7 +54,7 @@ namespace Genesis
             n++;
         }
 
-        void Sweep(V wide, int sides, V axis=default, bool belly=false, int innerEar=0)
+        void Sweep(V wide, int sides, V axis=default, bool belly=false, int innerEar=0, bool barred=false)
         {
             if (cachedSides!=sides)
             {
@@ -79,6 +80,12 @@ namespace Genesis
                     float f=sin[j];
                     int c = f>0 ? Blend(baseColors[i],topColors[i],f*f)
                                 : Blend(baseColors[i],bottomColors[i],belly ? (-f-.27f)*3.9f : -f);
+                    if (barred && f>-.45f)
+                    {
+                        // Tapered bands arch over the rib cage and continue down the tail.
+                        float vline=(float)Math.Cos(i*2.7 + 2.4*f + .65*Math.Sin(i*2.3));
+                        c=Blend(c,dark,(vline+.22f)*(f+.45f)*1.6f);
+                    }
                     if (innerEar!=0)
                     {
                         // Inlay shares the frond surface, preventing edge flicker.
@@ -119,10 +126,10 @@ namespace Genesis
             geo.Clear();
             high=detailed;
             scale=a.gene.size;
-            body=Palette.Colors[a.gene.color];
-            shade=Blend(body,0x13274f,.52f);
-            dark=Blend(body,0x13274f,.74f);
-            light=Blend(body,Pearl,.48f);
+            body=Blend(Palette.Colors[a.gene.color],Ink,.16f);
+            shade=Blend(body,0x07121b,.52f);
+            dark=Blend(body,0x07121b,.74f);
+            light=Blend(body,Pearl,.32f);
             forward=new V((float)Math.Sin(a.yaw),0,(float)Math.Cos(a.yaw));
             right=Cross(Up,forward);
             Trunk(p);
@@ -150,14 +157,14 @@ namespace Genesis
             Ring(p.head,.28f,.26f,body,shade,Cream);
             // Ease the transition where the spine turns up into the neck.
             points[20]=(points[19]+points[20]*2+points[21])/4;
-            Sweep(right,high?32:10,default,true);
+            Sweep(right,high?32:10,default,true,0,true);
             for (int i=0;i<5;i++)
             {
                 int k=i*2;
                 V basePoint=p.spine[k]+Up*((Heights[k]-.09f)*scale);
-                float h=.2f+.046f*i;
-                Plume(basePoint,Up*(h*.65f)-forward*.116f,Up*(h+.05f)-forward*(.33f+.018f*i),forward,
-                      .108f+.009f*i,.053f,shade,body,Peach);
+                float h=(.27f+.055f*i)*(1+.26f*p.alert-.28f*p.run);
+                Plume(basePoint,Up*(h*.72f)-forward*.14f,Up*(h+.05f)-forward*(.51f+.022f*i),forward,
+                      .134f+.011f*i,.065f,dark,Honey,Pearl);
             }
             if (high)
             {
@@ -169,13 +176,15 @@ namespace Genesis
                         float y=i%2==0 ? .43f : .65f;
                         float x=(float)Math.Sqrt(1-y*y);
                         V center=p.spine[k]+(right*(Widths[k]*x*side)+Up*(Heights[k]*y))*(scale*(.964f+p.breath*(.01f+.002f*k)));
-                        DotMark(center,i%2==0?.066f:.041f,i%2==0?Cream:light);
+                        V axis=right*(x*side)+Up*y;
+                        Plume(center-axis*.067f*scale,axis*.092f-forward*.06f,
+                              axis*.094f-forward*.26f+Up*.04f,Up,.118f,.061f,body,dark,i%2==0?Peach:light);
                     }
                 }
             }
             V t=p.tail[11], d=(p.tail[12]-p.tail[10]).Unit;
-            Plume(t,d*.32f+Up*.16f,d*.72f+Up*.36f,Up,.172f,.068f,shade,Coral,Peach);
-            Plume(t,d*.25f-Up*.106f,d*.52f-Up*.155f,Up,.111f,.055f,shade,Coral,Honey);
+            Plume(t,d*.32f+Up*.16f,d*.71f+Up*.11f,Up,.113f,.075f,dark,Honey,Pearl);
+            Plume(t,d*.25f-Up*.106f,d*.45f-Up*.29f,Up,.086f,.045f,dark,Honey,Cream);
             if (high)
             {
                 for (int i=3;i<=9;i+=2)
@@ -204,7 +213,14 @@ namespace Genesis
         void Limb(Pose p, int i, int legs)
         {
             V root=p.roots[i], knee=p.knees[i], foot=p.feet[i];
-            V ankle=foot+(Up*.144f-forward*.024f)*scale;
+            V tangent=p.pawForward[i];
+            if (tangent.Magnitude<.5f) tangent=forward;
+            V lateral=Cross(Up,tangent).Unit;
+            V sole=Cross(tangent,lateral).Unit;
+            float pitch=p.toePitch[i];
+            V toeDir=tangent*(float)Math.Cos(pitch)+sole*(float)Math.Sin(pitch);
+            V padUp=Cross(toeDir,lateral);
+            V ankle=foot+(padUp*.142f-toeDir*.046f)*scale;
             float m=legs==2 ? 1.16f : legs==4 ? 1 : legs==6 ? .82f : .69f;
             V top=root+(Up*.192f+right*(i%2==0?.105f:-.105f))*scale;
             V thigh=knee-root, shin=ankle-knee;
@@ -212,7 +228,7 @@ namespace Genesis
             Ring((root+top)*.5f,.188f*m,.163f*m,body);
             Ring(root,.217f*m,.19f*m,body);
             Ring(root+thigh*.13f,.228f*m,.204f*m,body);
-            Ring(root+thigh*.32f,.22f*m,.201f*m,body);
+            Ring(root+thigh*.32f,.243f*m,.218f*m,shade,body);
             Ring(root+thigh*.72f,.157f*m,.136f*m,body);
             Ring(knee-thigh*.11f,.145f*m,.131f*m,Blend(body,shade,.09f));
             Ring(knee+(shin-thigh)*.036f,.139f*m,.126f*m,Blend(body,shade,.2f));
@@ -220,16 +236,22 @@ namespace Genesis
             Ring(knee+shin*.26f,.142f*m,.114f*m,Blend(body,shade,.48f));
             Ring(knee+shin*.67f,.09f*m,.085f*m,shade);
             Ring(ankle,.101f*m,.098f*m,dark);
-            Ring(foot+Up*(.067f*scale),.098f*m,.104f*m,dark);
+            Ring(foot+padUp*(.067f*scale),.098f*m,.104f*m,dark);
             Sweep(forward,high?18:6);
-            V pad=foot+(Up*.113f+forward*.037f)*scale;
-            geo.Oval(pad,right*(.156f*m*scale),Up*(.114f*scale),forward*(.207f*m*scale),dark,high?14:7,high?8:4);
+            V pad=foot+(padUp*.106f+toeDir*.037f)*scale;
+            geo.Oval(pad,lateral*(.157f*m*scale),padUp*(.106f*scale),toeDir*(.21f*m*scale),dark,high?14:7,high?8:4);
             if (high)
             {
                 for (int toe=-1;toe<=1;toe++)
                 {
-                    V c=foot+Up*(.066f*scale)+(forward*(toe==0?.207f:.178f)+right*(.083f*toe))*(m*scale);
-                    geo.Oval(c,right*(.057f*m*scale),Up*(.054f*scale),forward*(.079f*m*scale),light,8,5);
+                    V c=foot+padUp*(.069f*scale)+(toeDir*(toe==0?.207f:.178f)+lateral*(.089f*toe))*(m*scale);
+                    V dir=(toeDir+lateral*(toe*.22f)).Unit;
+                    Ring(c-dir*(.065f*scale),.059f*m,.056f,dark);
+                    Ring(c,.062f*m,.065f,shade);
+                    Ring(c+dir*(.05f*scale),.044f*m,.047f,Honey);
+                    Ring(c+(dir*.096f-padUp*.015f)*scale,.027f*m,.026f,Cream);
+                    Ring(c+(dir*.14f-padUp*.058f)*scale,.004f,.003f,Pearl);
+                    Sweep(lateral,8);
                 }
             }
         }
@@ -244,75 +266,136 @@ namespace Genesis
             V head=p.head;
             for (int i=0;i<SkullZ.Length;i++)
             {
-                Ring(head+y*SkullY[i]+z*SkullZ[i],SkullW[i],SkullH[i],i<10?body:Blend(body,light,(i-9)*.19f),i<8?shade:body,Cream);
+                int pigment=i<9?body:Blend(body,dark,(i-8)*.16f);
+                Ring(head+y*SkullY[i]+z*SkullZ[i],SkullW[i],SkullH[i],pigment,shade,i<6?dark:0x661123);
             }
             Sweep(sideAxis,high?32:12,nose,true);
+
+            // The jaw, tongue and lower teeth rotate together about the skull hinge.
+            float gape=.04f+.48f*p.jaw;
+            float ca=(float)Math.Cos(gape),sa=(float)Math.Sin(gape);
+            V hinge=head-y*.193f+z*.033f;
+            V bite=z*ca-y*sa, chin=y*ca+z*sa;
+            Ring(hinge-bite*.133f,.131f,.074f,shade);
+            Ring(hinge,.398f,.153f,body);
+            Ring(hinge+bite*.108f-chin*.025f,.391f,.161f,body,Coral,light);
+            Ring(hinge+bite*.239f-chin*.079f,.332f,.144f,body,Ink,light);
+            Ring(hinge+bite*.388f-chin*.122f,.261f,.115f,shade,Ink,Cream);
+            Ring(hinge+bite*.551f-chin*.114f,.218f,.09f,shade,Ink,Cream);
+            Ring(hinge+bite*.667f-chin*.091f,.189f,.071f,dark,Coral,Cream);
+            Ring(hinge+bite*.728f-chin*.072f,.135f,.055f,dark);
+            Ring(hinge+bite*.744f-chin*.071f,.043f,.022f,dark);
+            Sweep(sideAxis,high?24:8,bite.Unit);
+            if (high)
+                geo.Oval(hinge+bite*.43f-chin*.027f,x*.159f,chin*.044f,bite*.269f,0x97263b,14,7);
+
             for (int side=-1;side<=1;side+=2)
             {
                 V outward=sideAxis*side, cheek=x*side;
-                V ear=head+cheek*.335f+y*.235f-z*.133f;
-                V bend=outward*(.31f+.018f*p.breath)+crown*.29f-nose*.253f;
-                V tip=outward*.6f+crown*(.495f-.051f*p.breath)-nose*.68f;
-                V broad=(crown*.83f-outward*.48f+nose*.22f).Unit;
-                Plume(ear,bend,tip,broad,.213f,.113f,shade,body,light,side);
-                V jaw=head+cheek*.407f-y*.016f-z*.139f;
-                Plume(jaw,outward*.267f-crown*.035f-nose*.26f,
-                      outward*.43f+crown*(.11f+.029f*p.breath)-nose*.594f,crown,.141f,.076f,shade,Coral,Peach);
-                V horn=head+cheek*.205f+y*.397f-z*.062f;
-                Ring(horn,.121f,.126f,shade);
-                Ring(horn+y*.074f-z*.03f,.101f,.101f,Honey);
-                Ring(horn+y*.17f-z*.088f+cheek*.022f,.077f,.078f,Honey);
-                Ring(horn+y*.259f-z*.183f+cheek*.038f,.046f,.045f,Peach);
-                Ring(horn+y*.311f-z*.316f+cheek*.04f,.008f,.008f,Cream);
-                Sweep(sideAxis,high?14:6);
-                V eye=head+cheek*.434f+y*.039f+z*.377f;
-                V normal=(outward*.74f+nose*.67f+crown*.13f).Unit;
+                V ear=head+cheek*.296f+y*.116f-z*.202f;
+                float fold=.21f*p.run-.17f*p.alert;
+                V bend=outward*(.27f+.023f*p.breath)+crown*(.094f-fold*.5f)-nose*.22f;
+                V tip=outward*(.47f-fold)+crown*(.2f-fold)-nose*(.68f+fold);
+                V broad=(crown*.86f-outward*.42f+nose*.23f).Unit;
+                Plume(ear,bend,tip,broad,.152f,.073f,shade,dark,Cream,side);
+                V jaw=head+cheek*.348f-y*.086f-z*.03f;
+                Plume(jaw,outward*.221f-crown*.041f-nose*.209f,
+                      outward*.342f+crown*.069f-nose*.57f,crown,.122f,.082f,dark,Honey,Cream);
+                V horn=head+cheek*.206f+y*.208f-z*.101f;
+                // Corrugated horn base tapering into worn ivory.
+                Ring(horn,.168f,.177f,shade);
+                Ring(horn+y*.128f-z*.042f,.153f,.169f,dark);
+                Ring(horn+y*.225f-z*.126f+cheek*.056f,.124f,.126f,Honey);
+                Ring(horn+y*.261f-z*.173f+cheek*.081f,.136f,.138f,0x623924);
+                Ring(horn+y*.317f-z*.26f+cheek*.121f,.104f,.105f,Honey);
+                Ring(horn+y*.353f-z*.312f+cheek*.145f,.111f,.113f,0x8e6e49);
+                Ring(horn+y*.421f-z*.43f+cheek*.197f,.08f,.082f,Cream);
+                Ring(horn+y*.498f-z*.525f+cheek*.218f,.05f,.05f,Cream);
+                Ring(horn+y*.594f-z*.615f+cheek*.221f,.026f,.026f,Pearl);
+                Ring(horn+y*.729f-z*.672f+cheek*.201f,.005f,.005f,Pearl);
+                Sweep(sideAxis,high?16:6);
+
+                V eye=head+cheek*.391f+y*.061f+z*.219f;
+                V normal=(outward*.765f+nose*.64f+crown*.074f).Unit;
                 Eye(eye,normal,crown,p.blink);
+                V brow=head+cheek*.245f+y*.102f+z*.349f;
+                Plume(brow,outward*.177f+crown*.088f-nose*.179f,
+                      outward*.327f+crown*.174f-nose*.392f,crown,.084f,.089f,shade,dark,light);
+                V nostril=head+cheek*.149f+y*.034f+z*.74f;
+                geo.Oval(nostril,x*.043f,y*.031f,z*.06f,Ink,high?10:5,high?5:3);
+                Fang(head+cheek*.235f-y*.088f+z*.625f,-y,z,.21f,sideAxis);
                 if (high)
                 {
-                    DotMark(head+cheek*.365f+y*.298f+z*.26f,.047f,Cream);
-                    DotMark(head+cheek*.445f+y*.285f+z*.145f,.033f,Cream);
-                    DotMark(head+cheek*.499f-y*.137f+z*.247f,.039f,Peach);
-                    DotMark(head+cheek*.548f-y*.103f+z*.164f,.024f,Peach);
-                    V nostril=head+cheek*.116f-y*.103f+z*.654f;
-                    geo.Oval(nostril,x*.028f,y*.017f,z*.023f,dark,8,5);
+                    // Soft gingiva spans from the back molars to the tip of the muzzle.
+                    for (int j=0;j<=10;j++)
+                    {
+                        float f=j*.1f;
+                        float width=.317f-.086f*(float)Math.Sqrt(f);
+                        Ring(hinge+cheek*(width-.029f)-chin*(.04f+.038f*f)+bite*(.26f+.219f*f),
+                            .056f,.044f,0x781a2f,Coral,shade);
+                    }
+                    Ring(hinge+cheek*.202f-chin*.085f+bite*.55f,.054f,.048f,0x781a2f,Coral,shade);
+                    Ring(hinge+cheek*.156f-chin*.073f+bite*.68f,.053f,.049f,0x781a2f,Coral,shade);
+                    Ring(hinge+cheek*.101f-chin*.067f+bite*.712f,.016f,.019f,0x781a2f);
+                    Sweep(sideAxis,10,bite.Unit);
+                    Fang(hinge+cheek*.233f-chin*.058f+bite*.491f,chin,bite,.138f,sideAxis);
+                    for (int j=0;j<6;j++)
+                    {
+                        float f=j/5f;
+                        float width=.317f-.086f*(float)Math.Sqrt(f);
+                        Fang(head+cheek*width-y*(.095f+.034f*f)+z*(.304f+.255f*f),
+                            -y,z,j%2==0?.097f:.116f,sideAxis);
+                        Fang(hinge+cheek*(width-.015f)-chin*(.018f+.04f*f)+bite*(.26f+.219f*f),
+                            chin,bite,.087f,sideAxis);
+                    }
+                    Ring(head+cheek*.325f-y*.069f+z*.227f,.053f,.069f,shade);
+                    Ring(head+cheek*.292f-y*.078f+z*.309f,.072f,.058f,0x821f2a);
+                    Ring(head+cheek*.242f-y*.105f+z*.443f,.059f,.054f,0x721429);
+                    Ring(head+cheek*.219f-y*.092f+z*.614f,.053f,.056f,0x721429);
+                    Ring(head+cheek*.148f-y*.093f+z*.724f,.062f,.042f,0x721429);
+                    Ring(head+cheek*.032f-y*.071f+z*.759f,.037f,.047f,0x721429);
+                    Sweep(sideAxis,10,nose);
+                    Fang(head+cheek*.15f-y*.092f+z*.735f,-y,z,.113f,sideAxis);
+                    Fang(head+cheek*.051f-y*.092f+z*.767f,-y,z,.085f,sideAxis);
+                    Fang(hinge+cheek*.158f-chin*.055f+bite*.688f,chin,bite,.107f,sideAxis);
+                    for (int j=0;j<3;j++)
+                    {
+                        V ridge=head+cheek*(.405f+.012f*j)-y*(.045f*j)-z*(.12f-.066f*j);
+                        Plume(ridge,outward*.102f-crown*.067f-nose*.064f,
+                              outward*.168f-crown*.132f-nose*.235f,crown,.058f,.044f,body,dark,Cream);
+                    }
                 }
             }
-            if (high)
-            {
-                for (int i=-8;i<=8;i++)
-                {
-                    float t=i*.125f;
-                    float f=t*t;
-                    float r=.011f-.005f*f;
-                    Ring(head+x*(t*.235f)-y*(.236f-.039f*f)+z*(.664f-.053f*f-.018f*f*f),r,r,dark);
-                }
-                Sweep(crown,6);
-                DotMark(head+y*.361f+z*.302f,.047f,Cream);
-                DotMark(head+y*.437f+z*.216f,.037f,Cream);
-            }
+        }
+
+        void Fang(V root,V down,V axis,float size,V wide)
+        {
+            float thickness=size*.212f;
+            Ring(root,thickness*1.12f,thickness*1.15f,0x7d1924);
+            Ring(root+down*(size*.24f),thickness,thickness,Cream);
+            Ring(root+down*(size*.59f)-axis*(size*.031f),thickness*.63f,thickness*.71f,Pearl);
+            Ring(root+down*size-axis*(size*.166f),.0025f,.003f,0xfbe2aa);
+            Sweep(wide,high?8:5);
         }
 
         void Eye(V center, V normal, V up, float blink)
         {
-            // Concentric, slightly convex cornea. The iris and two catchlights
-            // recede together as the eyelids close.
-            float open=1-blink*.93f;
+            float open=1-blink*.96f;
             V x=Cross(up,normal).Unit;
             V y=Cross(normal,x);
             V outAxis=normal*scale;
-            float depth=.103f*(.18f+.82f*open);
-            Ring(center-outAxis*.059f,.168f,.193f*open,shade);
-            Ring(center,.178f,.206f*open,Ink);
-            Ring(center+outAxis*(depth*.45f),.158f,.183f*open,Ink);
-            Ring(center+outAxis*(depth*.58f),.14f,.165f*open,0x17415b,Ink,0x39aaa7);
-            Ring(center+outAxis*(depth*.77f),.117f,.134f*open,0x0d2543,Ink,0x5ed9bf);
-            Ring(center+outAxis*(depth*.815f),.108f,.127f*open,0x071528);
-            Ring(center+outAxis*depth,.03f,.035f*open,0x091729);
+            float depth=.051f*(.18f+.82f*open);
+            Ring(center-outAxis*.057f,.142f,.098f,shade);
+            Ring(center,.137f,.083f*open,Ink);
+            Ring(center+outAxis*(depth*.46f),.112f,.071f*open,Ink);
+            Ring(center+outAxis*(depth*.63f),.091f,.062f*open,0xe85216,Honey,Peach);
+            Ring(center+outAxis*(depth*.8f),.066f,.054f*open,0xffbb29);
+            Ring(center+outAxis*(depth*.95f),.024f,.052f*open,0xffe26b);
+            Ring(center+outAxis*depth,.014f,.054f*open,Ink);
             Sweep(x,high?24:10,normal);
-            V shine=center+outAxis*(depth*.91f)+y*(.076f*open*scale)-x*(.044f*scale);
-            geo.Oval(shine,x*(.044f*open*scale),y*(.044f*open*scale),outAxis*(.019f*open),Pearl,high?12:6,high?7:4);
-            if (high) DotMark(center+outAxis*(depth*.87f)-y*(.045f*open*scale)+x*(.083f*scale),.019f*open,Pearl);
+            if (high)
+                geo.Oval(center+outAxis*depth+y*(.026f*open*scale)-x*(.027f*scale),
+                    x*(.011f*open*scale),y*(.011f*open*scale),outAxis*(.008f*open),Pearl,9,5);
         }
     }
 }

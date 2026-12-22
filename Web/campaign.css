@@ -1,31 +1,31 @@
 #home{width:43px;padding:0}
-#campaign{position:fixed;inset:0;pointer-events:none;--mint:#72f5d6;--ink:#071e32;--frost:#b6dce7;--glass:#061e30c9}
+#campaign{position:fixed;inset:0;pointer-events:none;--mint:#eab280;--ink:#071e32;--frost:#bcc7c5;--glass:#080e13db}
 #campaign button,#campaign input,#campaign select,#seaModal{pointer-events:auto}
 #campaign button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #seaTop,#seaVersion{position:absolute;right:3.3vw}
 #seaTop{top:4.6vh;display:flex;gap:12px}
-#seaTop button,.seaBox,#randomSeed{border:1px solid #baf1ff44;background:var(--glass);backdrop-filter:blur(16px);border-radius:14px}
+#seaTop button,.seaBox,#randomSeed{border:1px solid #baf1ff44;background:var(--glass);backdrop-filter:blur(16px);border-radius:8px}
 #seaTop button{border-radius:32px;height:43px;padding:0 16px}
 #seaTop #sSound{width:43px;padding:0}
 #seaTop button:hover,#campaign button.seaBox:hover{background:#195262}
 #seaVersion{bottom:4.4vh;font:600 11px 'Space Grotesk Variable';letter-spacing:.23em;color:var(--frost)}
 #seaMenu{position:absolute;left:8.5vw;top:48%;transform:translateY(-50%);width:max-content;text-align:center}
-#seaLogo svg{height:clamp(44px,8.5vh,92px);width:auto;color:var(--mint);filter:drop-shadow(0 0 16px #0abda477)}
-#seaMenu h1{font:700 min(8.15vw,14vh)/1 'Space Grotesk Variable';letter-spacing:.075em;margin:1.6vh -.075em 1.4vh 0;text-shadow:0 5px 30px #009aa332}
+#seaLogo svg{height:clamp(44px,8.5vh,92px);width:auto;color:var(--mint);filter:drop-shadow(0 0 16px #b2461b6b)}
+#seaMenu h1{color:#f3efe3;font:600 min(8.15vw,14vh)/1 'Space Grotesk Variable';letter-spacing:.082em;margin:1.6vh -.075em 1.4vh 0;text-shadow:0 5px 30px #000}
 #seaTag{display:flex;align-items:center;gap:1.4em;font:600 min(1.38vw,2.4vh) 'Space Grotesk Variable';letter-spacing:.49em;color:var(--mint)}
-#seaTag:before,#seaTag:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#72f5d685)}
+#seaTag:before,#seaTag:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#eab28085)}
 #seaTag:after{transform:rotate(180deg);margin-left:-.49em}
 #seaActions{margin:clamp(24px,6.6vh,72px) auto 0;width:84%;max-width:440px;display:grid;gap:clamp(8px,1.55vh,16px)}
-#campaign .seaAction{height:clamp(42px,7.15vh,70px);border-radius:15px;justify-content:flex-start;gap:16px;padding:0 6%;font-size:clamp(15px,1.28vw,21px);background:#0b314684;border:1px solid #93efff40;box-shadow:inset 0 1px #daffff08,0 6px 25px #00112f22;backdrop-filter:blur(10px);width:100%}
+#campaign .seaAction{height:clamp(42px,7.15vh,70px);border-radius:6px;justify-content:flex-start;gap:16px;padding:0 6%;font-size:clamp(15px,1.28vw,21px);background:#0e171c9e;border:1px solid #b5b5a638;box-shadow:inset 0 1px #daffff08,0 6px 25px #00112f22;backdrop-filter:blur(10px);width:100%}
 #campaign .seaAction svg{width:1.3em;height:1.3em;color:var(--mint)}
 #campaign .seaAction svg:last-child{margin-left:auto;width:1em;color:inherit;opacity:.65}
-#campaign .seaAction:hover{background:#17495c;border-color:#94e6e9a1}
-#campaign .primary{background:linear-gradient(115deg,#89fada,#50e6cf);color:#063239;border-color:#b9ffef;box-shadow:0 4px 28px #22ffdb25;font-weight:800}
+#campaign .seaAction:hover{background:#25333a;border-color:#94e6e9a1}
+#campaign .primary{background:linear-gradient(115deg,#f3c598,#d9986e);color:#231611;border-color:#efbc87;box-shadow:0 4px 28px #c4461c22;font-weight:800}
 #campaign .primary svg{color:inherit}
-#campaign .primary:hover{background:#a1ffeb}
+#campaign .primary:hover{background:#ffdbb0}
 #campaign .primary .lucide-play{fill:currentColor}
 #seaModal{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;background:#020f21a6;backdrop-filter:blur(7px);padding:16px}
-.seaPanel{background:linear-gradient(125deg,#0f3748f7,#061c30f7);border:1px solid #92eeef44;box-shadow:0 24px 70px #000b1d88;padding:clamp(20px,4vh,40px);width:min(424px,100%);border-radius:25px}
+.seaPanel{background:linear-gradient(125deg,#1b262bf7,#0b0e13fa);border:1px solid #92eeef44;box-shadow:0 24px 70px #000b1d88;padding:clamp(20px,4vh,40px);width:min(424px,100%);border-radius:12px}
 .seaPanel.wide{width:min(570px,100%)}
 .seaPanel h2{margin:0 0 15px;font:700 29px 'Space Grotesk Variable'}
 .seaPanel label{display:block;color:var(--mint);margin:18px 0 7px}
@@ -35,8 +35,8 @@
 .seaPanel .warning{color:#ffdc91}
 #campaign .seaPanel .seaAction{margin-top:11px;height:48px;font-size:15px}
 #adaptations{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 0 12px}
-#adaptations button{display:grid;justify-items:start;text-align:left;gap:6px;height:auto;padding:18px;border:1px solid var(--line);background:#13394d}
-#adaptations button:hover{border-color:var(--mint);background:#125062}
+#adaptations button{display:grid;justify-items:start;text-align:left;gap:6px;height:auto;padding:18px;border:1px solid var(--line);background:#202d33}
+#adaptations button:hover{border-color:var(--mint);background:#343234}
 #adaptations svg{color:var(--mint);width:26px;height:26px;margin-bottom:8px}
 #adaptations strong{font-size:16px}
 #adaptations span{font-size:12px;color:var(--frost)}
@@ -89,7 +89,7 @@
 @media(max-height:570px){
  #seaLogo,#seaVersion{display:none}
  #seaMenu{top:50%;bottom:auto;transform:translateY(-50%);left:6vw;width:42vw}
- #seaMenu h1{font-size:8vw}
+ #seaMenu h1{font-size:7.45vw}
  #seaTag{font-size:1.5vw}
  #seaActions{margin-top:15px;gap:5px;width:100%}
  #campaign .seaAction{height:clamp(32px,10vh,45px);font-size:13px}

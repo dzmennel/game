@@ -8,6 +8,25 @@ namespace Genesis
         {
             var mesh = new CellMesh();
             var actor = new Cell { x = -26, y = 31, radius = 1.47f };
+            // A paused actor must hold its exact pose. In a turn the tail
+            // should lag far more than the skull, without a change of heading.
+            var swimmer = new Cell { angle = (float)Math.PI, phase = 2, vx = 5 };
+            mesh.Build(swimmer, new int[4], true);
+            var neutral = mesh.geo.vertices.AsSpan(0, mesh.geo.count*3).ToArray();
+            mesh.Build(swimmer, new int[4], true);
+            if (!mesh.geo.vertices.AsSpan(0, neutral.Length).SequenceEqual(neutral))
+                throw new Exception("Paused cell changed pose");
+            swimmer.bank = .87f;
+            mesh.Build(swimmer, new int[4], true);
+            float swing = 0;
+            for (int i = 0; i < neutral.Length; i += 3)
+            {
+                float shift = Math.Abs(mesh.geo.vertices[i+1]-neutral[i+1]);
+                if (neutral[i] < -.5f && shift > .001f)
+                    throw new Exception("Bank deformed the skull");
+                if (neutral[i] > 2.4f) swing = Math.Max(shift,swing);
+            }
+            if (swing < 1) throw new Exception("Tail did not follow turn");
             int baseline = 0;
             foreach (var traits in new[] {
                 new int[4], new[]{4,0,0,0}, new[]{0,4,0,0},

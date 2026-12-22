@@ -43,6 +43,8 @@ namespace Genesis
     {
         public V hip,chest,neck,head,gaze;
         public V[] roots=new V[8],knees=new V[8],feet=new V[8],spine=new V[9],tail=new V[13];
-        public float blink,breath;
+        public float blink,breath,jaw,run,alert;
+        public V[] pawForward=new V[8];
+        public float[] toePitch=new float[8];
     }
 }

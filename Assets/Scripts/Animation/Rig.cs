@@ -17,13 +17,16 @@ namespace Genesis
         public static float BoneLength(Gene g) => (.78f*g.height + (g.legs > 4 ? .065f : 0))*g.size;
 
         const float Tau = 6.2831853f;
-        const float Swing = .44f;
+        readonly V[] pawStart = new V[8];
+        readonly float[] timing = new float[8];
         readonly V[] leads = new V[8];
         readonly V[] liftOff = new V[8];
         readonly float[] cycles = new float[8];
         readonly float[] progress = new float[8];
         readonly V[] tangents = new V[12];
-        int legs;
+        int legs, eaten;
+        float speed, load, breathClock, pantClock, biteAge=1, looking, feeding;
+        readonly float[] weight = new float[8];
         float clock, effort, lean, size, length, height;
         V last;
 
@@ -49,7 +52,12 @@ namespace Genesis
             bool reset = idleEdit || legs != g.legs || moved > stride || (dt == 0 && moved > 0) ||
                          Math.Abs(size-s) > .04f || Math.Abs(length-g.length) > .04f ||
                          Math.Abs(height-g.height) > .04f;
-            if (legs == 0) clock = Math.Abs(a.x*.41f + a.z*.79f) % 12f;
+            if (legs == 0)
+            {
+                clock = Math.Abs(a.x*.41f + a.z*.79f) % 12f;
+                breathClock = clock % Tau;
+                pantClock = clock % Tau;
+            }
             last = center;
             size = s;
             height = g.height;
@@ -57,20 +65,44 @@ namespace Genesis
             legs = g.legs;
             clock += dt;
             float response = reset ? 1 : 1 - (float)Math.Exp(-dt*10);
-            effort += (Limit(Math.Abs(a.speed)/s*.6f, 0, 1) - effort)*response;
+            // The hips push forward under acceleration. The shoulders absorb braking.
+            float pace = a.speed/(s*(float)Math.Sqrt(height));
+            float acceleration = dt > 0 && !reset ? (pace-speed)/dt : 0;
+            speed = pace;
+            load += (Limit(acceleration*.06f, -1, 1)-load)*response;
+            effort += (Limit(pace*.39f + .13f*Math.Abs(a.turn), 0, 1) - effort)*response;
             lean += (Limit(a.turn*.25f, -1, 1) - lean)*response;
-            pose.breath = Sin(3.1f*clock);
+            pose.run += (Limit((pace-2.2f)/1.9f,0,1)-pose.run)*response;
+            float run = pose.run;
+
+            // Idle breaths are slower. Preserve phase on gait changes.
+            breathClock = (breathClock + dt*(2.45f + 2.4f*effort + 2.8f*run)) % Tau;
+            pose.breath = Sin(breathClock+.22f*Sin(clock*1.11f));
             float blinkTime = (clock + .27f*Sin(clock*1.3f)) % 4.7f;
             pose.blink = Limit(1 - Math.Abs(blinkTime - 3.1f)*12, 0, 1);
+            if (!reset && a.eaten > eaten) biteAge=0;
+            eaten = a.eaten;
+            biteAge += dt;
+            float bite = Limit(1-Math.Abs(biteAge-.21f)*4.5f,0,1);
+            float biteLean = Limit(1-Math.Abs(biteAge-.22f)*2.5f,0,1);
+            pantClock = (pantClock+dt*(6.5f+6*run)) % Tau;
+            pose.jaw = Limit(.08f+.055f*pose.breath+run*(.32f+.16f*Sin(pantClock))
+                             +bite+.24f*Limit(1-biteAge,0,1)*Sin(19*biteAge),0,1);
+            pose.alert = Limit(.65f*Sin(.93f*clock)+.55f*Sin(2.13f*clock-.76f),0,1)*(1-effort);
 
-            // Biased pelvis for the biped puts its mass over its only pair of feet.
-            float bob = .017f*pose.breath + .043f*effort*Cos(2*a.phase);
-            float shift = .043f*effort*Sin(a.phase);
-            V origin = center + right*(s*(shift + .06f*lean));
-            V hip = origin - forward*(s*length*(legs == 2 ? .3f : .8f));
-            V chest = origin + forward*(s*length*.8f) - right*(s*shift*1.5f);
-            hip.y = Terrain(w, hip) + s*height*(1.3f + bob);
-            chest.y = Terrain(w, chest) + s*height*(1.34f + bob + .022f*pose.breath);
+            // Opposite hips and shoulders carry the load at a walk. At speed the
+            // spine extends, the shoulders drop and the haunches drive both ends.
+            float cycle = a.phase;
+            float bob = .019f*pose.breath - (.037f+.036f*run)*effort*Cos(2*cycle-.47f);
+            float shift = (legs==2?.087f:.049f)*effort*Sin(cycle+.19f);
+            float flexion = .051f*run*Cos(2*cycle+.62f);
+            float bias = .046f*load + .028f*biteLean;
+            V origin = center + right*(s*(shift + .081f*lean));
+            V hip = origin - forward*(s*length*((legs == 2 ? .3f : .8f)-bias-flexion));
+            V chest = origin + forward*(s*length*(.8f+bias-flexion)) - right*(s*shift*1.5f);
+            hip.y = Terrain(w, hip) + s*height*(1.285f + bob - .045f*load - .037f*run);
+            chest.y = Terrain(w, chest) + s*height*(1.325f + bob + .027f*pose.breath + .045f*load
+                          - .118f*run - .112f*biteLean + .034f*effort*Sin(2*cycle));
 
             // First establish all contacts. Lower the torso as a unit if a downhill
             // foothold would otherwise require extending a bone beyond its length.
@@ -86,6 +118,10 @@ namespace Genesis
                 V rest = root + right*(side*(.13f + flare + lane)*s)
                          + forward*((2*pair - 1)*flare*s);
                 V foot = Contact(i, rest, center, forward, a, w, dt, reset);
+                // Compress the supporting shoulder, lift the one in recovery.
+                float swing = Sin(Tau*.5f*progress[i]);
+                weight[i] += (swing-weight[i])*response;
+                root.y += s*height*(.068f*weight[i] - side*.072f*lean);
                 pose.roots[i] = root;
                 pose.feet[i] = foot;
                 float dx = root.x - foot.x, dz = root.z - foot.z;
@@ -103,7 +139,7 @@ namespace Genesis
                 V normal = axis.Unit;
                 float bend = legs == 2 ? 1 : 1 - 2*(i/2)/(legs*.5f - 1);
                 if (legs > 4) bend *= -1.45f;
-                float outwards = legs <= 4 ? .22f + 4*Math.Max(height-length,0) : 2.6f;
+                float outwards = legs <= 4 ? .37f + 4*Math.Max(height-length,0) : 2.6f;
                 V pole = forward*bend + right*((i & 1) == 0 ? -outwards : outwards);
                 V flex = (pole - normal*V.Dot(pole, normal)).Unit;
                 float radius = (float)Math.Sqrt(Math.Max(0, bone*bone - .25f*V.Dot(axis,axis)));
@@ -116,35 +152,79 @@ namespace Genesis
             {
                 float t = i*.125f;
                 V v = Mix(hip, chest, t) + right*(s*shift*Sin(t*Tau));
-                v.y += s*(.06f+.02f*pose.breath)*Sin(t*Tau*.5f);
+                float arch = Sin(t*Tau*.5f);
+                v += right*(s*arch*(.072f*lean+.038f*effort*Sin(cycle-3*t)));
+                v.y += s*(.079f+.029f*pose.breath+flexion*1.8f)*arch;
                 pose.spine[i] = v;
             }
-            float scan = .26f*lean + .12f*Sin(1.7f*clock)*(1 - effort);
-            pose.neck = chest + forward*(s*(.22f+.08f*effort)) + right*(s*.4f*scan);
-            pose.neck.y += s*(.45f - .08f*effort);
-            pose.head = pose.neck + forward*(.26f*s) + right*(s*scan);
-            pose.head.y += s*(.26f + .046f*Sin(1.9f*clock) - bob*.5f);
-            pose.gaze = pose.head + forward*(2*s) + right*(s*(scan*3+.1f*Sin(4.4f*clock)));
-            pose.gaze.y += s*(.18f*Sin(1.4f*clock) - .16f);
-            Tail(g, w, a.phase, forward, right, dt, reset);
+            Head(a,w,forward,right,response,bob,biteLean);
+            Tail(g, w, cycle, forward, right, dt, reset);
+        }
+
+        void Head(Animal a, World w, V forward, V right, float response, float bob, float biteLean)
+        {
+            // Track fruit in front before reaching it. Keep the visual reaction
+            // local to the skeleton so previewing a creature never consumes food.
+            float aim = 0, lower = 0, nearest = 3.1f*size;
+            if (!w.autoWalk && effort>.02f)
+            {
+                foreach (Food f in w.food)
+                {
+                    if (f.cooldown > 0) continue;
+                    V delta = new V(f.x-a.x,0,f.z-a.z);
+                    float ahead = V.Dot(delta,forward);
+                    float lateral = V.Dot(delta,right);
+                    if (ahead<.1f || ahead>=nearest || Math.Abs(lateral)>1.3f*size) continue;
+                    nearest=ahead;
+                    aim=Limit(lateral/size,-1,1)*.43f;
+                    lower=Limit(1.7f-ahead/(2*size),0,1);
+                }
+            }
+            float idle = 1-effort;
+            float sniff = idle*Limit(1.35f*Sin(clock*1.55f-2),0,1);
+            float scan = idle*(.16f*Sin(.84f*clock)+pose.alert*.22f*Cos(2.1f*clock));
+            looking += (scan+aim+.38f*lean-looking)*response;
+            feeding += (Math.Max(lower,biteLean)-feeding)*response;
+            float dip = feeding*.68f + sniff*(.23f+.035f*Sin(14*clock)) + .205f*pose.run;
+            float stretch = effort*.075f + .108f*pose.run + .083f*biteLean;
+            pose.neck = pose.chest + forward*(size*(.22f+stretch)) + right*(size*.36f*looking);
+            pose.neck.y += size*(.435f - .51f*dip - .07f*effort + .087f*pose.alert);
+            pose.head = pose.neck + forward*((.26f+stretch*.56f)*size) + right*(size*.83f*looking);
+            pose.head.y += size*(.26f - .49f*dip + .042f*Sin(1.9f*clock) - bob*.68f);
+            pose.gaze = pose.head + forward*(2*size) + right*(size*(looking*3+.19f*lean));
+            pose.gaze.y += size*(.14f*Sin(1.4f*clock)-.16f - 1.24f*feeding - sniff*.77f + pose.alert*.48f);
+        }
+
+        static V SlopeDirection(World w, V foot, V forward)
+        {
+            V step = forward*.12f;
+            forward.y = (Terrain(w,foot+step)-Terrain(w,foot-step))/.24f;
+            return forward.Unit;
         }
 
         V Contact(int i, V rest, V center, V forward, Animal a, World w, float dt, bool reset)
         {
-            // Adjacent pairs alternate sides, producing trot and tripod patterns.
-            float u = a.phase/Tau + ((i + i/2) & 1)*.5f;
+            // A four-beat lateral walk converges to a diagonal trot. Longer
+            // bodies use a travelling ripple between adjacent pairs of legs.
+            float lag = legs == 4 ? .23f : .047f;
+            float target = lag*(i/2)*(1-pose.run);
+            float step = reset ? target : Limit(target-timing[i],-dt*.6f,dt*.6f);
+            timing[i] = reset ? target : timing[i]+step;
+            float u = a.phase/Tau + ((i + i/2) & 1)*.5f + timing[i];
             u -= (float)Math.Floor(u);
             float stride = Stride(a.gene);
             V offset = rest - center;
             V velocity = forward*a.speed + new V(offset.z, 0, -offset.x)*a.turn;
             float speed = velocity.Magnitude;
-            V lead = velocity * (stride*.265f / Math.Max(speed, size*.75f));
+            V lead = velocity * (stride*(.265f+.033f*(1-pose.run)*Limit((length-.75f)*5,0,1)) / Math.Max(speed, size*.75f));
             if (reset)
             {
                 leads[i] = lead;
                 cycles[i] = u == 0 ? 1 : u;
                 progress[i] = 1;
                 rest.y = Terrain(w, rest);
+                weight[i] = pose.toePitch[i] = 0;
+                pose.pawForward[i] = SlopeDirection(w,rest,forward);
                 return rest;
             }
 
@@ -155,24 +235,35 @@ namespace Genesis
             float dx = foot.x-rest.x, dz = foot.z-rest.z;
             // A tight pivot or a clipped stride can demand a recovery step.
             float error = (float)Math.Sqrt(dx*dx + dz*dz) / stride;
-            bool crossing = u < cycles[i];
-            float advance = u - cycles[i] + (crossing ? 1 : 0);
+            bool crossing = u < cycles[i]-.5f;
+            float advance = Limit(u - cycles[i] + (crossing ? 1 : 0),0,.4f);
             cycles[i] = u == 0 && speed <= .03f ? 1 : u;
             if (progress[i] >= 1 && ((crossing && speed > .03f) || error > .35f))
             {
                 liftOff[i] = foot;
+                pawStart[i] = pose.pawForward[i];
                 progress[i] = 0;
             }
             if (progress[i] < 1)
             {
                 // Drive the arc from phase, finishing the step even if motion stops.
-                float t = progress[i] + Math.Max(advance/Swing, dt*2.8f);
+                float duration = .409f+.068f*pose.run;
+                float t = progress[i] + Math.Max(advance/duration, dt*2.8f);
                 t = Limit(Math.Max(t, (error-.36f)*4), 0, 1);
                 progress[i] = t;
-                foot = Mix(liftOff[i], rest + leads[i], t*t*(3-2*t));
-                float lift = .115f*stride*4*t*(1-t);
+                float smooth = t*t*(3-2*t);
+                // Raise the wrist early, fold the paw, then reach and level it.
+                float arc = 4*t*(1-t);
+                float lift = (.102f+.066f*pose.run)*stride*arc*(1.19f-.38f*t);
+                // Predict the remaining travel so the landing point stops moving
+                // as the paw comes down, even though its shoulder moves on.
+                float leadTime = duration*(1-t)*stride/Math.Max(speed, size*.75f);
+                V forecast = velocity*(leadTime*(1-Math.Min(1,Math.Abs(a.turn)*.35f)));
+                foot = Mix(liftOff[i], rest + leads[i]+forecast, smooth);
                 foot.y = Terrain(w, foot) + lift;
                 foot = AvoidFeet(i, foot, w, lift, dt);
+                pose.toePitch[i] = arc*(1.36f*t-.83f);
+                pose.pawForward[i] = Mix(pawStart[i],SlopeDirection(w,foot,forward),smooth).Unit;
             }
             return foot;
         }
@@ -218,9 +309,11 @@ namespace Genesis
             for (int i = 0; i < tangents.Length; ++i)
             {
                 float t = (i+.5f)/tangents.Length;
-                float wave = .25f*Sin(2.6f*clock-4*t) + effort*.21f*Sin(phase-4*t);
+                float wave = .29f*Sin(2.6f*clock-4*t) + effort*.46f*Sin(phase-4*t)
+                             + .55f*pose.alert*Sin(7*clock-5*t);
                 V target = right*(wave*t - lean*.27f) - forward;
-                target.y = -.13f - .53f*Sin(5*t) + .12f*t*Sin(3*clock-5*t);
+                target.y = -.13f - (.53f-.35f*pose.run)*Sin(5*t) + .14f*t*Sin(3*clock-5*t)
+                           + .28f*pose.alert*t + .105f*effort*Sin(phase-3*t);
                 // More lag towards the tip. Filtering directions preserves length.
                 float blend = reset ? 1 : 1 - (float)Math.Exp(-dt*(21-16*t));
                 V dir = Mix(tangents[i], target.Unit, blend).Unit;

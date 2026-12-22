@@ -3,7 +3,7 @@ namespace Genesis
 {
     public static class Palette
     {
-        public static readonly int[] Colors = {0x39c6bb,0x709af2,0xb28aea,0xf29071,0xe7bb59,0x93cc66};
+        public static readonly int[] Colors = {0x397d78,0x44638b,0x805581,0xa5443c,0xc17b35,0x687d43};
     }
     public sealed class Geometry
     {

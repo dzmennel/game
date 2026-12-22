@@ -8,7 +8,7 @@ namespace Genesis
     {
         enum View { Editor, World, Lineage, Lab }
         View view;
-        bool english, menu, manualPause;
+        bool menu, manualPause;
         int partner=1, variant, history=-1, hidden, gait;
         Gene previewGene;
         string title="Lumira", seedText="", nameText="", notice="";
@@ -17,17 +17,15 @@ namespace Genesis
         readonly Snapshot[] slots=new Snapshot[2];
 
         static Color Shade(int rgb,float a=1) => new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f,a);
-        static readonly Color Panel=Shade(0x0a1d26,.965f), Tile=Shade(0x1c3540), Hover=Shade(0x315260),
-            White=Shade(0xf4f8fa), Muted=Shade(0xa5c3ca), Mint=Shade(0x79e5bd), Dark=Shade(0x082c28);
+        static readonly Color Panel=Shade(0x0b1219,.965f), Tile=Shade(0x222d32), Hover=Shade(0x315260),
+            White=Shade(0xf4f8fa), Muted=Shade(0xa5c3ca), Mint=Shade(0xf1bc8e), Dark=Shade(0x082c28);
 
-        string T(string nl,string en) => english?en:nl;
         float Scale => Mathf.Min(Screen.width/1216f,Screen.height/764f);
         static string PathFor(int i) => Path.Combine(Application.persistentDataPath,i==0?"Genesis-manual.json":"Genesis-auto.json");
         static Snapshot Parse(string json) => JsonUtility.FromJson<Snapshot>(json);
 
         partial void InitUI()
         {
-            english=PlayerPrefs.GetInt("Genesis.en",0)==1;
             nextSave=Time.unscaledTime+45;
             ReadSlots();
             if(slots[1]!=null) Restore(slots[1]);
@@ -64,12 +62,12 @@ namespace Genesis
                 string json=JsonUtility.ToJson(snap);
                 SaveSlot.Write(PathFor(index),json,Parse);
                 slots[index]=Parse(json);
-                Notify(index==0?T("Wereld opgeslagen","World saved"):T("Automatisch opgeslagen","Autosaved"));
+                Notify(index==0?"World saved":"Autosaved");
             }
             catch(Exception ex)
             {
                 Debug.LogException(ex);
-                Notify(T("Opslaan mislukt","Save failed"));
+                Notify("Save failed");
             }
         }
 
@@ -86,7 +84,7 @@ namespace Genesis
                 catch(Exception ex)
                 {
                     Debug.LogException(ex);
-                    Notify(T("Opslag niet toegankelijk","Save unavailable"));
+                    Notify("Save unavailable");
                 }
             }
         }
@@ -210,24 +208,23 @@ namespace Genesis
 
             GUI.enabled=!menu;
             Box(16,16,width-32,66,Panel,14);
-            if(Button(30,29,169,40,T("<  Hoofdmenu","<  Main menu")))
+            if(Button(30,29,169,40,"<  Main menu"))
             {
                 Save(1);
                 ShowTitle();
                 GUI.matrix=old;
                 return;
             }
-            if(Button(217,29,150,40,T("Wezeneditor","Creature editor"),view==View.Editor)) SwitchTo(View.Editor);
-            if(Button(377,29,115,40,T("Wereld","World"),view==View.World)) SwitchTo(View.World);
-            if(Button(502,29,140,40,T("Afstamming","Lineage"),view==View.Lineage)) SwitchTo(View.Lineage);
+            if(Button(217,29,150,40,"Creature editor",view==View.Editor)) SwitchTo(View.Editor);
+            if(Button(377,29,115,40,"World",view==View.World)) SwitchTo(View.World);
+            if(Button(502,29,140,40,"Lineage",view==View.Lineage)) SwitchTo(View.Lineage);
             if(Button(652,29,86,40,"Lab",view==View.Lab)) SwitchTo(View.Lab);
-            if(Button(width-423,29,58,40,T("NL","EN"))) SetLanguage(!english);
-            if(Button(width-355,29,137,40,T("Opslaan","Save"))) Save(0);
-            if(Button(width-208,29,175,40,T("Wereldbeheer","Manage worlds"))) ToggleMenu();
+            if(Button(width-355,29,137,40,"Save")) Save(0);
+            if(Button(width-208,29,175,40,"Manage worlds")) ToggleMenu();
 
             GUI.BeginGroup(new Rect(16,98,334,626));
             Box(0,0,334,626,Panel,14);
-            Text(20,16,294,22,T("GENERATIE  ","GENERATION  ")+world.generation.ToString("D2"),13,Mint,true);
+            Text(20,16,294,22,"GENERATION  "+world.generation.ToString("D2"),13,Mint,true);
             Text(20,38,294,42,title,25,White,true);
             Box(20,84,294,1,Tile,0);
             switch(view)
@@ -245,21 +242,21 @@ namespace Genesis
             {
                 GUI.BeginGroup(new Rect(middle-265,height-86,530,66));
                 Box(0,0,530,66,Panel,14);
-                if(Button(12,13,119,40,T("Vrij","Free"),gait==0)) gait=0;
-                if(Button(139,13,119,40,T("Lopen","Walk"),gait==1)) gait=1;
-                if(Button(266,13,119,40,T("Rennen","Run"),gait==2)) gait=2;
-                if(Button(393,13,125,40,manualPause?T("Hervat","Resume"):T("Pauze","Pause"),manualPause)) manualPause=!manualPause;
+                if(Button(12,13,119,40,"Free",gait==0)) gait=0;
+                if(Button(139,13,119,40,"Walk",gait==1)) gait=1;
+                if(Button(266,13,119,40,"Run",gait==2)) gait=2;
+                if(Button(393,13,125,40,manualPause?"Resume":"Pause",manualPause)) manualPause=!manualPause;
                 GUI.EndGroup();
             }
             else
             {
                 Box(middle-249,height-99,498,80,Panel);
-                Text(middle-249,height-90,498,29,history<0?T("Voorbeeld van nakomeling","Offspring preview"):
-                    T("Historisch voorbeeld","Historical preview"),16,Mint,true,TextAnchor.MiddleCenter);
+                Text(middle-249,height-90,498,29,history<0?"Offspring preview":
+                    "Historical preview",16,Mint,true,TextAnchor.MiddleCenter);
                 Text(middle-249,height-58,498,26,
-                    T("Lichaam  ","Body  ")+previewGene.length.ToString("P0")+
-                    T("      Pootlengte  ","      Leg length  ")+previewGene.height.ToString("P0")+
-                    T("      Staart  ","      Tail  ")+previewGene.tail.ToString("P0"),15,White,false,TextAnchor.MiddleCenter);
+                    "Body  "+previewGene.length.ToString("P0")+
+                    "      Leg length  "+previewGene.height.ToString("P0")+
+                    "      Tail  "+previewGene.tail.ToString("P0"),15,White,false,TextAnchor.MiddleCenter);
             }
 
             GUI.enabled=true;
@@ -275,7 +272,7 @@ namespace Genesis
         void EditorPanel()
         {
             var g=world.animals[0].gene;
-            Section(99,T("HUIDKLEUR","SKIN COLOR"));
+            Section(99,"SKIN COLOR");
             for(int i=0;i<Palette.Colors.Length;i++)
             {
                 float x=20+i*50;
@@ -285,18 +282,18 @@ namespace Genesis
                 Box(x+4,133,34,32,Shade(Palette.Colors[i]),16);
                 if(GUI.Button(r,GUIContent.none,GUIStyle.none)) g.color=i;
             }
-            Section(184,T("AANTAL POTEN","LEG COUNT"));
+            Section(184,"LEG COUNT");
             for(int i=0;i<4;i++)
             {
                 int count=2+2*i;
                 if(Button(20+75*i,214,69,38,count.ToString(),g.legs==count)) g.legs=count;
             }
-            g.size=Slider(275,T("Grootte","Size"),g.size);
-            g.length=Slider(333,T("Lichaamslengte","Body length"),g.length);
-            g.height=Slider(391,T("Pootlengte","Leg length"),g.height);
-            g.tail=Slider(449,T("Staartlengte","Tail length"),g.tail);
-            if(Button(20,518,294,44,T("Willekeurige mutatie","Random mutation"),true)) world.Mutate();
-            if(Button(20,572,294,36,T("Herstel basisvorm","Reset form"))) world.animals[0].gene=new Gene();
+            g.size=Slider(275,"Size",g.size);
+            g.length=Slider(333,"Body length",g.length);
+            g.height=Slider(391,"Leg length",g.height);
+            g.tail=Slider(449,"Tail length",g.tail);
+            if(Button(20,518,294,44,"Random mutation",true)) world.Mutate();
+            if(Button(20,572,294,36,"Reset form")) world.animals[0].gene=new Gene();
         }
 
         void WorldPanel()
@@ -304,25 +301,25 @@ namespace Genesis
             Animal a=world.animals[0];
             int minutes=(int)(world.day*1440);
             string time=(minutes/60).ToString("00")+":"+(minutes%60).ToString("00");
-            world.day=Slider(99,T("Tijdstip","Time of day"),world.day,0,.999999f,time);
-            Section(160,T("LEEFGEBIED","HABITAT"));
+            world.day=Slider(99,"Time of day",world.day,0,.999999f,time);
+            Section(160,"HABITAT");
             int food=0;
             foreach(var p in world.food) if(p.cooldown<=0) food++;
             Pair(189,"Seed",world.seed.ToString());
-            Pair(219,T("Dieren","Animals"),world.animals.Length.ToString());
-            Pair(249,T("Voedselbronnen","Food patches"),food+" / "+world.food.Length);
-            Pair(279,T("Energie","Energy"),a.energy.ToString("F0")+"%");
+            Pair(219,"Animals",world.animals.Length.ToString());
+            Pair(249,"Food patches",food+" / "+world.food.Length);
+            Pair(279,"Energy",a.energy.ToString("F0")+"%");
             Box(20,311,294,6,Tile);
             if(a.energy>0) Box(20,311,294*a.energy/100,6,Mint);
-            Pair(327,T("Groei","Growth"),a.growth.ToString("P0"));
-            Pair(357,T("Gegeten","Eaten"),a.eaten.ToString());
-            Section(402,T("BESTURING","CONTROLS"));
-            Pair(432,T("Bewegen","Move"),"WASD");
-            Pair(462,T("Sprinten","Sprint"),"Shift");
-            Pair(492,T("Camera draaien","Orbit camera"),T("Rechts slepen","Right drag"));
-            Pair(522,T("Zoomen","Zoom"),T("Muiswiel","Wheel"));
-            Pair(552,T("Pauzeren","Pause"),"P");
-            Pair(582,T("Wereldbeheer","Manage worlds"),"Esc");
+            Pair(327,"Growth",a.growth.ToString("P0"));
+            Pair(357,"Eaten",a.eaten.ToString());
+            Section(402,"CONTROLS");
+            Pair(432,"Move","WASD");
+            Pair(462,"Sprint","Shift");
+            Pair(492,"Orbit camera","Right drag");
+            Pair(522,"Zoom","Wheel");
+            Pair(552,"Pause","P");
+            Pair(582,"Manage worlds","Esc");
         }
 
         void GeneStrip(int y,string titleText,Gene g)
@@ -330,12 +327,12 @@ namespace Genesis
             Box(20,y,294,36,Tile);
             Box(32,y+10,16,16,Shade(Palette.Colors[g.color]),8);
             Text(58,y,100,36,titleText,14,White,true);
-            Text(149,y,154,36,g.legs+T(" poten"," legs")+"    "+g.size.ToString("P0"),14,Muted,false,TextAnchor.MiddleRight);
+            Text(149,y,154,36,g.legs+" legs    "+g.size.ToString("P0"),14,Muted,false,TextAnchor.MiddleRight);
         }
 
         void LineagePanel()
         {
-            Section(96,T("KIES EEN PARTNER","CHOOSE A MATE"));
+            Section(96,"CHOOSE A MATE");
             for(int i=1;i<=7;i++)
             {
                 int x=20+(i-1)*43;
@@ -347,7 +344,7 @@ namespace Genesis
                 }
                 Box(x+4,163,28,4,Shade(Palette.Colors[world.animals[i].gene.color]));
             }
-            Section(182,T("NAKOMELINGEN","OFFSPRING"));
+            Section(182,"OFFSPRING");
             for(int i=0;i<3;i++)
                 if(Button(20+i*100,210,94,36,((char)('A'+i)).ToString(),history<0 && variant==i))
                 {
@@ -356,20 +353,20 @@ namespace Genesis
                     RefreshPreview();
                 }
             LineageEntry entry=history<0?null:world.lineage[history];
-            GeneStrip(261,T("Ouder","Parent"),entry?.parent??world.animals[0].gene);
-            GeneStrip(302,"Partner "+(entry?.partner??partner),entry?.mate??world.animals[partner].gene);
-            GeneStrip(343,T("Kind ","Child ")+(char)('A'+(entry?.variant??variant)),previewGene);
-            Text(20,386,246,28,T("Verborgen kleur","Hidden color"),15,Muted);
+            GeneStrip(261,"Parent",entry?.parent??world.animals[0].gene);
+            GeneStrip(302,"Mate "+(entry?.partner??partner),entry?.mate??world.animals[partner].gene);
+            GeneStrip(343,"Child "+(char)('A'+(entry?.variant??variant)),previewGene);
+            Text(20,386,246,28,"Hidden color",15,Muted);
             Box(292,390,20,20,Shade(Palette.Colors[hidden]),10);
             if(history>=0)
             {
-                if(Button(20,428,294,43,T("Terug naar kruisen","Back to breeding"),true))
+                if(Button(20,428,294,43,"Back to breeding",true))
                 {
                     history=-1;
                     RefreshPreview();
                 }
             }
-            else if(Button(20,428,294,43,T("Speel als dit kind","Play as this child"),true))
+            else if(Button(20,428,294,43,"Play as offspring",true))
             {
                 world.Succeed(partner,variant);
                 rigs[0]=new Rig();
@@ -377,11 +374,11 @@ namespace Genesis
                 gait=0;
                 manualPause=false;
                 SwitchTo(View.World);
-                Notify(T("Nieuwe generatie ","New generation ")+world.generation);
+                Notify("New generation "+world.generation);
             }
-            Section(484,T("GESCHIEDENIS","HISTORY"));
+            Section(484,"HISTORY");
             if(world.lineage.Length==0)
-                Text(20,518,294,48,T("Nog geen nakomelingen","No offspring yet"),15,Muted);
+                Text(20,518,294,48,"No offspring yet",15,Muted);
             for(int i=0;i<world.lineage.Length;i++)
             {
                 if(Button(20+(i%4)*75,512+(i/4)*33,69,28,"G"+world.lineage[i].generation,history==i))
@@ -395,25 +392,25 @@ namespace Genesis
         void LabPanel()
         {
             Section(99,"BIOMOTION");
-            if(Button(20,132,294,42,T("Skelet tonen","Show skeleton"),showRig)) showRig=!showRig;
-            if(Button(20,184,294,42,T("Diagnostiek   F3","Diagnostics   F3"),showDebug)) showDebug=!showDebug;
-            Section(254,T("BEWEGINGSTEST","GAIT TEST"));
+            if(Button(20,132,294,42,"Show skeleton",showRig)) showRig=!showRig;
+            if(Button(20,184,294,42,"Diagnostics   F3",showDebug)) showDebug=!showDebug;
+            Section(254,"GAIT TEST");
             var a=world.animals[0];
-            Pair(286,T("Snelheid","Speed"),a.speed.ToString("F2")+" m/s");
-            Pair(316,T("Richting","Heading"),(a.yaw*Mathf.Rad2Deg).ToString("F0")+"°");
-            Pair(346,T("Poten","Legs"),a.gene.legs.ToString());
-            Pair(376,T("Ademhaling","Breathing"),rigs[0].pose.breath.ToString("F2"));
-            Pair(406,T("Knipperen","Blink"),rigs[0].pose.blink.ToString("P0"));
-            Pair(436,T("Paslengte","Stride"),Rig.Stride(a.gene).ToString("F2")+" m");
+            Pair(286,"Speed",a.speed.ToString("F2")+" m/s");
+            Pair(316,"Heading",(a.yaw*Mathf.Rad2Deg).ToString("F0")+"°");
+            Pair(346,"Legs",a.gene.legs.ToString());
+            Pair(376,"Breathing",rigs[0].pose.breath.ToString("F2"));
+            Pair(406,"Blink",rigs[0].pose.blink.ToString("P0"));
+            Pair(436,"Stride",Rig.Stride(a.gene).ToString("F2")+" m");
             Section(467,"CAMERA");
-            if(Button(20,499,294,40,T("Herstel camera","Reset camera")))
+            if(Button(20,499,294,40,"Reset camera"))
             {
                 yaw=1.04f;
                 pitch=.14f;
                 zoom=1;
             }
-            Text(20,552,294,26,T("Test elke bouw met de knoppen","Use the buttons below to test"),15,Muted);
-            Text(20,577,294,26,T("onderaan het scherm.","each body shape in motion."),15,Muted);
+            Text(20,552,294,26,"Use the buttons below to test",15,Muted);
+            Text(20,577,294,26,"each body shape in motion.",15,Muted);
         }
 
         void Diagnostics(float width)
@@ -425,21 +422,21 @@ namespace Genesis
             Box(0,0,257,397,Panel,14);
             Text(16,15,225,29,"F3    /    BIOMOTION",15,Mint,true);
             Text(16,53,225,28,fps.ToString("F0")+" FPS     "+(1000/Mathf.Max(fps,.01f)).ToString("F1")+" ms",17,White,true);
-            Text(16,86,225,22,models[0].geo.count+T(" hoekpunten"," vertices"),14,Muted);
+            Text(16,86,225,22,models[0].geo.count+" vertices",14,Muted);
             if(previewGene==null)
             {
-                Text(16,119,225,24,T("Hoogte boven de grond","Foot clearance"),14,Mint,true);
+                Text(16,119,225,24,"Foot clearance",14,Mint,true);
                 for(int i=0;i<count;i++)
                 {
                     var foot=p.feet[i];
                     float clearance=foot.y-world.Height(foot.x,foot.z);
                     if(Mathf.Abs(clearance)<.001f) planted++;
-                    Text(16,149+i*24,225,24,T("Voet ","Foot ")+(i+1),14,Muted);
+                    Text(16,149+i*24,225,24,"Foot "+(i+1),14,Muted);
                     Text(16,149+i*24,225,24,clearance.ToString("F4")+" m",14,White,false,TextAnchor.MiddleRight);
                 }
-                Text(16,352,225,27,T("Grondcontact    ","Planted    ")+planted+" / "+count,15,Mint,true);
+                Text(16,352,225,27,"Planted    "+planted+" / "+count,15,Mint,true);
             }
-            else Text(16,119,225,24,T("Voorbeeld gepauzeerd","Preview paused"),14,Muted);
+            else Text(16,119,225,24,"Preview paused",14,Muted);
             GUI.EndGroup();
         }
 
@@ -448,27 +445,27 @@ namespace Genesis
             Box(0,0,width,height,Shade(0x011019,.76f),0);
             GUI.BeginGroup(new Rect((width-510)/2,(height-486)/2,510,486));
             Box(0,0,510,486,Panel,14);
-            Text(24,20,340,40,T("Wereldbeheer","Manage worlds"),23,White,true);
-            if(Button(397,22,88,37,T("Sluiten","Close"))) ToggleMenu();
+            Text(24,20,340,40,"Manage worlds",23,White,true);
+            if(Button(397,22,88,37,"Close")) ToggleMenu();
             for(int i=0;i<2;i++)
             {
                 int y=86+i*78;
                 var slot=slots[i];
-                Text(25,y,310,23,i==0?T("Handmatig","Manual"):T("Automatisch","Autosave"),15,Mint,true);
-                Text(25,y+26,310,24,slot==null?T("Geen geldige opslag","No valid save"):
+                Text(25,y,310,23,i==0?"Manual":"Autosave",15,Mint,true);
+                Text(25,y+26,310,24,slot==null?"No valid save":
                     slot.name+"    /    G"+slot.world.generation+"    /    "+slot.world.seed,15,White);
-                if(Button(354,y+4,131,42,T("Laden","Load"),false,slot!=null)) Restore(slot);
+                if(Button(354,y+4,131,42,"Load",false,slot!=null)) Restore(slot);
             }
             Box(25,242,460,1,Tile,0);
-            Text(25,256,440,30,T("Nieuwe wereld","New world"),18,White,true);
-            Text(25,297,290,22,T("Naam","Name"),14,Muted);
+            Text(25,256,440,30,"New world",18,White,true);
+            Text(25,297,290,22,"Name",14,Muted);
             Text(325,297,153,22,"Seed",14,Muted);
             nameText=GUI.TextField(new Rect(25,324,284,37),nameText,24,field);
             seedText=GUI.TextField(new Rect(325,324,160,37),seedText,11,field);
             bool valid=int.TryParse(seedText,out int seed) && !string.IsNullOrWhiteSpace(nameText);
-            Text(25,369,460,27,valid?T("Sla je huidige wereld eerst op.","Save your current world first."):
-                T("Vul een naam en een gehele seed in.","Enter a name and an integer seed."),14,Muted);
-            if(Button(25,417,460,45,T("Wereld aanmaken","Create world"),valid,valid))
+            Text(25,369,460,27,valid?"Save your current world first.":
+                "Enter a name and an integer seed.",14,Muted);
+            if(Button(25,417,460,45,"Create world",valid,valid))
                 Restore(Snapshot.Capture(World.Create(seed),nameText.Trim()));
             GUI.EndGroup();
         }

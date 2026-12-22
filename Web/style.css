@@ -2,7 +2,7 @@
 @import '@fontsource-variable/space-grotesk';
 :root{
   font-family:'Manrope Variable',sans-serif;font-size:14px;font-weight:600;
-  color:#f0f8f9;--aqua:#67efd3;--line:#e0faff24;--edge:clamp(18px,2.25vw,38px);
+  color:#f0f8f9;--aqua:#f1bc8e;--line:#e0faff24;--edge:clamp(18px,2.25vw,38px);
   --panel:306px;--shift:calc(var(--panel)/2 + 14px);color-scheme:dark
 }
 *{box-sizing:border-box}
@@ -20,7 +20,7 @@ button:active:enabled{transform:scale(.96)}
 button:disabled{opacity:.36;cursor:default}
 svg{flex-shrink:0}
 .lucide{width:18px;height:18px;stroke-width:1.9}
-.glass{background:linear-gradient(115deg,#102636ef,#0a1e2be8);border:1px solid #cff7ff38;box-shadow:0 10px 36px #071e3833,inset 0 1px #ffffff08;backdrop-filter:blur(20px);border-radius:16px}
+.glass{background:linear-gradient(115deg,#1b252bf2,#0c1218f0);border:1px solid #cff7ff38;box-shadow:0 10px 36px #071e3833,inset 0 1px #ffffff08;backdrop-filter:blur(20px);border-radius:16px}
 header,.row,.actions,nav,#brand,.subtitle,#hint,#motion,#clock,.segment{display:flex;align-items:center}
 header,.row{justify-content:space-between}
 header{position:absolute;left:var(--edge);right:var(--edge);top:23px;height:50px}
@@ -30,14 +30,14 @@ small{display:block;font-size:10.5px;letter-spacing:.16em;color:var(--aqua);font
 #brand small{letter-spacing:.32em;font-size:10px;margin-top:6px;color:#e2fff9}
 nav{position:absolute;left:50%;transform:translateX(-50%);padding:5px;gap:4px}
 nav button{padding:0 20px;color:#d8e5ea}
-nav button.active,nav button.active:hover{background:#61f4d623;color:var(--aqua);box-shadow:inset 0 0 0 1px #65ebcb47}
+nav button.active,nav button.active:hover{background:#ffc4901c;color:var(--aqua);box-shadow:inset 0 0 0 1px #e8a46452}
 .actions{gap:12px}
 .actions button,#tools button{height:43px;border-radius:13px}
 .mint,#pause{background:var(--aqua);color:#09282d}
-.mint:hover:enabled,#pause:hover{color:#052129;background:#9cffea}
+.mint:hover:enabled,#pause:hover{color:#052129;background:#ffdbb0}
 #save{padding:0 20px}
 #settings,#tools button{width:43px;padding:0}
-aside.glass{position:absolute;left:var(--edge);width:var(--panel);padding:22px;border-radius:21px;max-height:calc(100dvh - 125px);overflow:auto;scrollbar-width:thin;scrollbar-color:#7ae7cf55 transparent;top:50%;transform:translateY(calc(-50% + 29px))}
+aside.glass{position:absolute;left:var(--edge);width:var(--panel);padding:22px;border-radius:12px;max-height:calc(100dvh - 125px);overflow:auto;scrollbar-width:thin;scrollbar-color:#7ae7cf55 transparent;top:50%;transform:translateY(calc(-50% + 29px))}
 #rename{font:600 27px/1.2 'Space Grotesk Variable';margin-top:6px;padding:0;height:auto;letter-spacing:-.03em}
 #rename b{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #rename svg{color:#b7cdd4;width:14px}

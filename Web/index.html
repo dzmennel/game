@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,56 +22,56 @@
     <div>GENESIS<small>ECHOES OF LIFE</small></div>
   </div>
   <nav class="glass">
-    <button data-mode="editor" class="active"><i data-lucide="dna"></i><span data-t="Wezeneditor|Editor"></span></button>
-    <button data-mode="lineage"><i data-lucide="git-fork"></i><span data-t="Afstamming|Lineage"></span></button>
-    <button data-mode="play"><i data-lucide="earth"></i><span data-t="Wereld|World"></span></button>
+    <button data-mode="editor" class="active"><i data-lucide="dna"></i><span>Editor</span></button>
+    <button data-mode="lineage"><i data-lucide="git-fork"></i><span>Lineage</span></button>
+    <button data-mode="play"><i data-lucide="earth"></i><span>World</span></button>
     <button data-mode="lab"><i data-lucide="activity"></i><span>Lab</span></button>
   </nav>
   <div class="actions">
-    <button id="home" class="glass" data-tip="Hoofdmenu|Main menu"><i data-lucide="house"></i></button>
-    <button id="save" class="mint" data-tip="Opslaan|Save"><i data-lucide="save"></i><span data-t="Opslaan|Save"></span></button>
-    <button id="settings" class="glass" data-tip="Instellingen en opslag|Settings and saves"><i data-lucide="settings"></i></button>
+    <button id="home" class="glass" title="Main menu" aria-label="Main menu"><i data-lucide="house"></i></button>
+    <button id="save" class="mint" title="Save" aria-label="Save"><i data-lucide="save"></i><span>Save</span></button>
+    <button id="settings" class="glass" title="Settings and saves" aria-label="Settings and saves"><i data-lucide="settings"></i></button>
   </div>
 </header>
 <aside class="glass" id="editor">
   <div class="row">
     <div>
-      <small data-t="JOUW WEZEN|YOUR CREATURE"></small>
-      <button id="rename"><b>Lumira</b><i data-lucide="pencil"></i></button>
+      <small>YOUR CREATURE</small>
+      <button id="rename" title="Rename creature"><b>Lumira</b><i data-lucide="pencil"></i></button>
     </div>
     <div class="row history">
-      <button id="undo" data-tip="Ongedaan maken|Undo"><i data-lucide="undo-2"></i></button>
-      <button id="redo" data-tip="Opnieuw|Redo"><i data-lucide="redo-2"></i></button>
+      <button id="undo" title="Undo" aria-label="Undo"><i data-lucide="undo-2"></i></button>
+      <button id="redo" title="Redo" aria-label="Redo"><i data-lucide="redo-2"></i></button>
     </div>
   </div>
   <hr>
-  <div class="subtitle"><i data-lucide="bone"></i><span data-t="Lichaamsbouw|Anatomy"></span></div>
-  <label data-t="Aantal poten|Leg count"></label>
+  <div class="subtitle"><i data-lucide="bone"></i><span>Anatomy</span></div>
+  <label>Leg count</label>
   <div id="legs" class="segment"><button>2</button><button>4</button><button>6</button><button>8</button></div>
   <div id="traits"></div>
   <hr>
-  <div class="subtitle"><i data-lucide="palette"></i><span data-t="Huidskleur|Skin color"></span></div>
+  <div class="subtitle"><i data-lucide="palette"></i><span>Skin color</span></div>
   <div id="colors" class="row"></div>
-  <button id="mutate"><i data-lucide="dices"></i><span data-t="Willekeurige mutatie|Random mutation"></span></button>
+  <button id="mutate"><i data-lucide="dices"></i><span>Random mutation</span></button>
 </aside>
 <aside class="glass" id="lineage" hidden></aside>
 <aside class="glass" id="stats" hidden></aside>
 <div class="glass" id="clock"><i data-lucide="sun"></i><span>10:05</span></div>
 <div id="tools">
-  <button class="glass" id="reset" data-tip="Camera herstellen|Reset camera"><i data-lucide="rotate-ccw"></i></button>
-  <button class="glass" id="full" data-tip="Volledig scherm|Fullscreen"><i data-lucide="maximize"></i></button>
+  <button class="glass" id="reset" title="Reset camera" aria-label="Reset camera"><i data-lucide="rotate-ccw"></i></button>
+  <button class="glass" id="full" title="Fullscreen" aria-label="Fullscreen"><i data-lucide="maximize"></i></button>
 </div>
 <footer>
   <div id="compare" class="glass segment" hidden></div>
   <div id="motion" class="glass">
-    <button id="pause" data-tip="Pauze / afspelen · Spatie|Pause / play · Space"><i data-lucide="pause"></i></button>
+    <button id="pause" title="Pause / play · Space" aria-label="Pause / play · Space"><i data-lucide="pause"></i></button>
     <div class="segment" id="gaits">
-      <button class="active" data-t="Rust|Idle"></button>
-      <button data-t="Lopen|Walk"></button>
-      <button data-t="Rennen|Run"></button>
+      <button class="active">Idle</button>
+      <button>Walk</button>
+      <button>Run</button>
     </div>
-    <button id="step" hidden data-tip="Eén simulatiestap|One simulation step"><i data-lucide="step-forward"></i></button>
-    <button id="rate" data-tip="Tijdsnelheid|Time scale">1×</button>
+    <button id="step" hidden title="One simulation step" aria-label="One simulation step"><i data-lucide="step-forward"></i></button>
+    <button id="rate" title="Time scale" aria-label="Time scale">1×</button>
   </div>
   <div id="hint"><i data-lucide="mouse"></i><span></span></div>
 </footer>

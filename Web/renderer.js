@@ -12,11 +12,11 @@ export async function start(canvas) {
   Object.assign(light.shadow.camera,{left:-12,right:12,bottom:-12,top:12,near:1,far:55})
   light.shadow.normalBias=.023
   light.shadow.bias=-.00018
-  const hemi=new T.HemisphereLight(0xe3f8ff,0xffdfbd,1.85)
-  const rim=new T.DirectionalLight(0xfffdd6,1.1)
+  const hemi=new T.HemisphereLight(0xb3d4e4,0xa7716d,1.85)
+  const rim=new T.DirectionalLight(0x7ed7f2,1.1)
   rim.position.set(-5,3,-5)
   scene.add(light,light.target,hemi,rim)
-  scene.fog=new T.FogExp2(0xc3eff6,.024)
+  scene.fog=new T.FogExp2(0x96948e,.039)
   const skyMat=new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,
     uniforms:{horizon:{value:scene.fog.color},topColor:{value:new T.Color()}},
@@ -30,7 +30,7 @@ export async function start(canvas) {
   })
   const sky=new T.Mesh(new T.SphereGeometry(145,32,16),skyMat)
   scene.add(sky)
-  const water=new T.Mesh(new T.PlaneGeometry(145,145),new T.MeshPhongMaterial({color:0x40c6d1,shininess:70}))
+  const water=new T.Mesh(new T.PlaneGeometry(145,145),new T.MeshPhongMaterial({color:0x1e535b,shininess:70}))
   water.rotation.x=-Math.PI/2
   const clock={value:0}
   water.material.onBeforeCompile=shader=>{
@@ -52,12 +52,13 @@ export async function start(canvas) {
       vec2 pos=groundPos.xz-focus.xy;
       float s=sin(focus.z),c=cos(focus.z);
       vec2 local=vec2(c*pos.x-s*pos.y,s*pos.x+c*pos.y)*vec2(1.3,.69);
-      diffuseColor.rgb*=1.-.53*exp(-dot(local,local));`)
+      diffuseColor.rgb*=vec3(.39,.35,.47);
+      diffuseColor.rgb*=1.-.82*exp(-dot(local,local));`)
   }
   skin.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
       float edge=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
-      outgoingLight+=vec3(.14,.19,.21)*edge*edge*max(0.,normal.y+.14);
+      outgoingLight+=vec3(.075,.124,.144)*edge*edge*max(0.,normal.y+.14);
       #include <opaque_fragment>`)
   }
   const bones=new T.MeshBasicMaterial({vertexColors:true,depthTest:false,depthWrite:false})
@@ -157,8 +158,8 @@ export async function start(canvas) {
     leaves.count=n
     fruit.instanceMatrix.needsUpdate=leaves.instanceMatrix.needsUpdate=true
   }
-  const day=new T.Color(0xc2f0ff),night=new T.Color(0x182950),dusk=new T.Color(0xffb489)
-  const topSky=new T.Color(0x368ce5),midnight=new T.Color(0x081128)
+  const day=new T.Color(0x96948e),night=new T.Color(0x141d2c),dusk=new T.Color(0xb85436)
+  const topSky=new T.Color(0x162e40),midnight=new T.Color(0x081128)
   const target=new T.Vector3()
   const view={yaw:1.04,pitch:.14,zoom:1,offset:0,quality:1.5}
   function resize(){
@@ -177,11 +178,11 @@ export async function start(canvas) {
     const k=T.MathUtils.smoothstep(sunlight,-.34,.38)
     scene.fog.color.copy(night).lerp(day,k).lerp(dusk,.74*Math.exp(-sunlight*sunlight*17))
     skyMat.uniforms.topColor.value.copy(midnight).lerp(topSky,k)
-    hemi.intensity=.67+1.17*k
-    hemi.color.set(0xe3f8ff).lerp(midnight,.65*(1-k))
+    hemi.intensity=.57+.82*k
+    hemi.color.set(0xb3d4e4).lerp(midnight,.65*(1-k))
     light.intensity=.34+2.08*k
-    light.color.set(0xfff1da).lerp(dusk,1-Math.abs(sunlight))
-    rim.intensity=.6+.67*k
+    light.color.set(0xffdeba).lerp(dusk,1-Math.abs(sunlight))
+    rim.intensity=1.04+1.09*k
     light.position.set(x+13*Math.sin(t*6.28),7+14*Math.abs(sunlight),z+10)
     light.target.position.set(x,0,z)
     for(let i=0;i<8;i++)if(meshes[i])meshes[i].visible=!!data[56+i]

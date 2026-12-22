@@ -12,6 +12,8 @@ namespace Genesis
         public static void Run()
         {
             IdleAndResize();
+            Feeding();
+            GaitTransition();
             CrowdedLegs();
             ContactStress();
             for (int legs = 2; legs <= 8; legs += 2)
@@ -20,6 +22,66 @@ namespace Genesis
                 Traverse(legs, .7f, .7f, 1.35f, 30);
                 Traverse(legs, 1.35f, 1.35f, .7f, 60);
             }
+        }
+
+        static void Feeding()
+        {
+            var w = World.Create(29);
+            var a = w.animals[0];
+            foreach (Food f in w.food) f.cooldown = 20;
+            w.food[0] = new Food { x = .6f, z = 2.8f };
+            var rig = new Rig();
+            rig.Step(a, w, 0);
+            Pose p = rig.pose;
+            float aim = 0, dip = 0, opening = 0, rest = p.head.y;
+            for (int i = 0; i < 180; i++)
+            {
+                w.Step(1f/60,0,1,false);
+                rig.Step(a,w,1f/60);
+                if (a.eaten == 0)
+                {
+                    aim = Math.Max(aim,p.gaze.x);
+                    dip = Math.Max(dip,rest-p.head.y);
+                }
+                else opening = Math.Max(opening,p.jaw);
+            }
+            Check(aim>.45f && dip>.38f, "failed to track food");
+            Check(a.eaten==1 && opening>.85f && p.jaw<.16f, "missing bite or recovery");
+        }
+
+        static void GaitTransition()
+        {
+            var w = World.Create(31);
+            foreach (Food f in w.food) f.cooldown = 20;
+            var a = w.animals[0];
+            var rig = new Rig();
+            rig.Step(a,w,0);
+            var p = rig.pose;
+            float walkLift = 0, runLift = 0, fold = 0, extend = 0;
+            int independent = 0, diagonal = 0;
+            for (int i = 0; i < 480; i++)
+            {
+                w.Step(1f/60,0,1,i>=240);
+                rig.Step(a,w,1f/60);
+                if (i%240<120) continue; // Wait for the gait to settle.
+                int mask = 0;
+                for (int j = 0; j < 4; j++)
+                {
+                    V foot = p.feet[j];
+                    float lift = foot.y - w.Height(foot.x,foot.z);
+                    if (lift>.01f) mask |= 1<<j;
+                    if (i<240) walkLift = Math.Max(walkLift,lift);
+                    else runLift = Math.Max(runLift,lift);
+                    Check(Math.Abs(p.pawForward[j].Magnitude-1)<.001f, "invalid paw direction");
+                    Check(lift>0 || p.toePitch[j]==0, "rolled paw during support");
+                    fold = Math.Min(fold,p.toePitch[j]);
+                    extend = Math.Max(extend,p.toePitch[j]);
+                }
+                if (i<240 && mask!=0 && (mask&(mask-1))==0) independent++;
+                if (i>=240 && (mask==6 || mask==9)) diagonal++;
+            }
+            Check(independent>15 && diagonal>75, "walk and trot timing");
+            Check(runLift>walkLift*1.35f && fold<-.25f && extend>.08f, "swing mechanics");
         }
 
         static void IdleAndResize()

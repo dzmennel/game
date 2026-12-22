@@ -122,7 +122,7 @@ namespace Genesis
             if (version != 1 || difficulty < 0 || difficulty > 2 ||
                 !(time >= 0 && time < float.PositiveInfinity && health >= 0 && health <= 100 &&
                   energy >= 0 && energy <= 100 && hurt >= 0 && hurt <= Invulnerable) ||
-                level < 0 || level > 4 || offspring != level ||
+                !Within(woundX,woundY,Radius+.001f) || level < 0 || level > 4 || offspring != level ||
                 dead != (health == 0) || complete != (level == 4) || (dead && (choice || complete)) ||
                 biomass < (level == 0 ? 0 : Milestones[level-1]) || biomass > Math.Min(32, Target()+1) ||
                 choice != (!complete && biomass >= Target()) ||
@@ -144,7 +144,8 @@ namespace Genesis
                 var c = cells[i];
                 int kind = i == 0 ? 0 : i < FirstHunter ? 1 : i < FirstChild ? 2 : 3;
                 if (c == null || c.kind != kind || !Within(c.x, c.y, Radius+.001f) ||
-                    !Within(c.vx,c.vy,20) || !(Math.Abs(c.angle) <= Tau && Math.Abs(c.phase) <= Tau &&
+                    !(Math.Abs(c.bank)<=1 && c.bite>=0 && c.bite<=1 && Math.Abs(c.respiration)<=Tau &&
+                      c.flinch>=0 && c.flinch<=1) || !Within(c.vx,c.vy,20) || !(Math.Abs(c.angle) <= Tau && Math.Abs(c.phase) <= Tau &&
                     c.cooldown >= 0 && c.cooldown <= (kind == 1 ? 8 : 0))) return false;
                 switch (kind)
                 {

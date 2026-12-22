@@ -73,9 +73,10 @@ Shader "Genesis/Abyss"
                 float streak=Field(float2(shafts*23,t*.19))*.72+Field(float2(shafts*77,t*.15))*.28;
                 float cloud=Field(q+float2(0,t*.04))*.6+Field(q*2-t*.03)*.4;
                 float sun=exp(-3.4*length((uv-float2(.76,1.12))*float2(1.28,1)));
-                float3 color=lerp(float3(.012,.035,.104),float3(.005,.26,.36),uv.y*.68+cloud*.38);
-                color+=float3(.18,.95,.99)*(streak*.82+.12)*sun*(.9+cloud);
-                color+=float3(.015,.18,.17)*exp(-6*length(uv-float2(.68,.51)))*_GenesisTitle;
+                float3 color=lerp(float3(.006,.014,.032),float3(.014,.115,.145),uv.y*.68+cloud*.38);
+                color+=float3(.22,.73,.79)*(streak*.82+.12)*sun*(.9+cloud);
+                color+=float3(.019,.143,.163)*exp(-6*length(uv-float2(.68,.51)))*_GenesisTitle;
+                color+=float3(.32,.021,.036)*exp(-4.3*length((uv-float2(.78,.15))*float2(.86,1.4)))*cloud;
                 color*=lerp(1,.5+.53*smoothstep(.12,.76,uv.x),_GenesisTitle);
 
                 float dust=Suspended((p+center*.32)*1.41-float2(.06,.12)*t,0);

@@ -12,7 +12,7 @@ public static partial class Lab
     static readonly int[] neutral = new int[4];
     static float reserve;
     // Header [0..19], up to 25 actors of four floats, followed by active food (xy pairs).
-    static readonly float[] reef = new float[720];
+    static readonly float[] reef = new float[720+Ocean.BurstCapacity*3];
     [JSImport("reef","renderer")]
     static partial void PushReef([JSMarshalAs<JSType.MemoryView>] Span<byte> frame);
 
@@ -39,10 +39,8 @@ public static partial class Lab
 
     [JSExport] public static void Mascot(double t)
     {
-        mascot.angle=2.8f+.045f*(float)Math.Sin(t*.65);
-        mascot.phase=(float)t*2.25f;
+        mascot.DisplayPose((float)t);
         mascot.x=.07f*(float)Math.Sin(t*.9);
-        mascot.y=.11f*(float)Math.Cos(t*1.3);
         body.Build(mascot,neutral,true);
         Draw(10,body.geo);
     }
@@ -66,6 +64,8 @@ public static partial class Lab
         reef[14]=ocean.cells.Length;
         reef[16]=ocean.offspring;
         reef[17]=Ocean.Radius;
+        reef[18]=ocean.Bursts(reef,720);
+        reef[19]=player.phase;
         for(int i=0;i<ocean.cells.Length;i++)
         {
             var a=ocean.cells[i];
