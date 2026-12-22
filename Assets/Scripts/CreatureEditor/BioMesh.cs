@@ -35,7 +35,7 @@ namespace Genesis
         V right, forward;
         float scale;
         int body, shade, light, dark;
-        bool high;
+        bool high,feral;
 
         static int Blend(int a, int b, float t)
         {
@@ -129,13 +129,14 @@ namespace Genesis
             geo.Oval(c,right*r,Up*r,forward*r,rgb,high?8:5,high?5:3);
         }
 
-        public void Build(Animal a, Pose p, bool detailed)
+        public void Build(Animal a, Pose p, bool detailed,bool predator=false)
         {
             geo.Clear();
             high=detailed;
+            feral=predator;
             scale=a.gene.size;
             markings=a.gene.pattern;
-            body=Palette.Colors[a.gene.color];
+            body=feral?0x56142c:Palette.Colors[a.gene.color];
             shade=Blend(body,0x0b2132,.36f);
             dark=Blend(body,0x07121b,.74f);
             light=Blend(body,Pearl,.32f);
@@ -144,6 +145,18 @@ namespace Genesis
             Trunk(p);
             for (int i=0;i<a.gene.legs;i++) Limb(p,i,a.gene.legs);
             Face(p);
+            if(feral)
+            {
+                // A ruff of crimson quills fans out from either shoulder.
+                for(int sign=-1;sign<=1;sign+=2)
+                for(int j=0;j<7;j++)
+                {
+                    float t=j/6f;
+                    V root=p.spine[8-j/2]+(right*(.31f*sign)+Up*.15f)*scale;
+                    V dir=right*(sign*(.47f-.26f*t))+Up*(.32f+.57f*t)-forward*(.37f+.56f*t);
+                    Plume(root,dir*.68f+Up*.07f,dir,right,.09f,.062f,Ink,0xcc2034,0xff7842);
+                }
+            }
         }
 
         void Trunk(Pose p)
@@ -332,7 +345,7 @@ namespace Genesis
                       outward*.327f+crown*.174f-nose*.392f,crown,.084f,.089f,shade,dark,light);
                 V nostril=head+cheek*.149f+y*.034f+z*.74f;
                 geo.Oval(nostril,x*.043f,y*.031f,z*.06f,Ink,high?10:5,high?5:3);
-                Fang(head+cheek*.235f-y*.088f+z*.625f,-y,z,.21f,sideAxis);
+                Fang(head+cheek*.235f-y*.088f+z*.625f,-y,z,feral?.49f:.21f,sideAxis);
                 if (high)
                 {
                     // Soft gingiva spans from the back molars to the tip of the muzzle.

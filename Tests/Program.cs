@@ -10,7 +10,7 @@ namespace Genesis
         static void Main()
         {
             foreach (Action suite in new Action[] { SimulationTests.Run, GeneticsTests.Run,
-                     MotionTests.Run, MeshTests.Run, HabitatTests.Run, SurvivalTests.Run, OceanTests.Run, CellMeshTests.Run, SaveTests })
+                     MotionTests.Run, MeshTests.Run, HabitatTests.Run, SurvivalTests.Run, HuntTests.Run, OceanTests.Run, CellMeshTests.Run, SaveTests })
             {
                 suite();
                 Console.WriteLine("PASS " + suite.Method.DeclaringType.Name + "." + suite.Method.Name);

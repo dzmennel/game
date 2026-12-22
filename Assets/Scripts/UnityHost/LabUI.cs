@@ -181,9 +181,18 @@ namespace Genesis
         {
             var e=Event.current;
             if(e.type!=EventType.KeyDown) return;
+            if(view==View.World && world.Fallen && !menu)
+            {
+                if(e.keyCode==KeyCode.Return)Revive();
+                e.Use();
+                return;
+            }
             if(view==View.World && !menu && (world.Working>=0 || world.Blueprint>=0) && e.keyCode==KeyCode.Escape) world.CancelWork();
             else if(e.keyCode==KeyCode.Escape) ToggleMenu();
             else if(menu) return;
+            else if(view==View.World && !paused && e.keyCode==KeyCode.Q) Result(world.Bite());
+            else if(view==View.World && !paused && e.keyCode==KeyCode.G) Result(world.Roar());
+            else if(view==View.World && !paused && e.keyCode==KeyCode.T) Result(world.Repair());
             else if(view==View.World && !paused && (e.keyCode==KeyCode.E || e.keyCode==KeyCode.F)) Result(world.Gather(e.keyCode==KeyCode.F));
             else if(view==View.World && world.Blueprint>=0 && e.keyCode==KeyCode.R) world.Rotate();
             else if(view==View.World && !paused && world.Blueprint>=0 && e.keyCode==KeyCode.Return) Result(world.Place());
@@ -212,6 +221,16 @@ namespace Genesis
                 return;
             }
             Keyboard();
+            if(view==View.World && world.Fallen && !menu)
+            {
+                float x=(width-450)/2,y=height/2-104;
+                Box(x,y,450,208,Panel);
+                Text(x+26,y+16,398,50,"Fallen",28,White,true);
+                Text(x+26,y+72,398,36,"Lost pack    "+world.hunt.packWood+" wood    "+world.hunt.packStone+" stone",17,Muted);
+                if(Button(x+26,y+130,398,48,"Enter    Respawn",true))Revive();
+                GUI.matrix=old;
+                return;
+            }
 
             GUI.enabled=!menu;
             Box(16,16,width-32,66,Panel,14);
@@ -248,6 +267,7 @@ namespace Genesis
             float middle=(width+350)/2;
             if(view==View.World)
             {
+                HuntPanel(width);
                 Box(middle-278,height-86,556,66,Panel);
                 Text(middle-258,height-72,380,39,"WASD move    Shift sprint    Drag to aim",15,White);
                 if(Button(middle+132,height-73,130,40,manualPause?"Resume":"Pause",manualPause)) manualPause=!manualPause;
@@ -313,6 +333,37 @@ namespace Genesis
             g.tail=Slider(484,"Tail length",g.tail);
             if(Button(20,556,174,44,"Random mutation",true)) world.Mutate();
             if(Button(204,556,110,44,"Reset form")) world.animals[0].gene=new Gene();
+        }
+
+        void Revive()
+        {
+            world.Respawn();
+            rigs[0]=new Rig();
+            manualPause=false;
+            Save(1);
+        }
+
+        void HuntPanel(float width)
+        {
+            var h=world.hunt;
+            int id=world.RepairTarget();
+            float size=128+(id>=0?46:0)+(h.HasPack?32:0);
+            GUI.BeginGroup(new Rect(width-356,98,340,size));
+            Box(0,0,340,size,Panel);
+            Pair(10,"Health",Mathf.CeilToInt(h.health)+" / 100");
+            string status=h.absent>0?"Returns in "+Mathf.CeilToInt(h.absent)+"s":
+                h.windup>0?(h.siege?"Siege":"Dodge!")+"  "+h.windup.ToString("F1")+"s":
+                h.grace>0?"Safe "+Mathf.CeilToInt(h.grace)+"s":h.vitality+" HP";
+            Pair(38,"Ashmaw    "+world.EnemyDistance.ToString("F1")+" m",status);
+            if(Button(20,73,143,39,world.BiteBlocked?"Blocked":"Q    Bite",false,!paused && h.bite<=0 && h.absent<=0 && !world.BiteBlocked))Result(world.Bite());
+            if(Button(171,73,143,39,"G    Roar",false,!paused && !world.Fighting && h.absent<=0))Result(world.Roar());
+            if(id>=0 && Button(20,119,294,39,"T    Repair • 1 wood + 1 stone",false,!paused))Result(world.Repair());
+            if(h.HasPack)
+            {
+                float dx=h.packX-world.animals[0].x,dz=h.packZ-world.animals[0].z;
+                Pair((int)size-37,"Dropped supplies",Mathf.Sqrt(dx*dx+dz*dz).ToString("F1")+" m");
+            }
+            GUI.EndGroup();
         }
 
         void Result(string error)

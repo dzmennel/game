@@ -174,6 +174,37 @@ namespace Genesis
                 pose.jaw=Limit(pose.jaw+cock*.75f,0,1);
                 pose.blink=Math.Max(pose.blink,strike*.82f);
             }
+            if(w.InField && (a==w.animals[0] || a==w.hunt.beast))
+            {
+                bool enemy=a==w.hunt.beast;
+                var h=w.hunt;
+                float cock=enemy?Sin((h.windup/World.Warning)*(float)Math.PI):Limit((h.bite-.53f)*4,0,1);
+                float strike=enemy?(h.windup>0?Limit(1-h.windup/.17f,0,1):Limit((h.cooldown-1.11f)*3.3f,0,1)):
+                    Limit(1-Math.Abs(h.bite-.49f)*6,0,1);
+                strike=strike*strike*(3-2*strike);
+                float flinch=enemy?h.stagger:h.hurt;
+                bool collapse=!enemy && w.Fallen;
+                float roar=enemy?0:Sin(h.roar*(float)Math.PI);
+                float brace=enemy?cock*.14f:cock*.066f;
+                V settle=new V(0,s*(.13f*roar-brace-.1f*flinch),0);
+                for(int i=0;i<pose.spine.Length;i++)pose.spine[i]+=settle*(i*.125f);
+                pose.chest+=settle;
+                V motion=forward*((.54f*strike-.21f*cock-.37f*flinch-.24f*roar)*s);
+                motion.y=(.17f*cock-.44f*strike-.24f*flinch+.47f*roar)*s;
+                pose.neck+=motion*.54f;
+                pose.head+=motion;
+                pose.gaze+=motion;
+                pose.gaze.y+=s*(roar*1.6f-strike*.41f);
+                pose.jaw=Limit(pose.jaw+cock*.96f+strike*.23f+roar*1.25f,0,1);
+                if(collapse)
+                {
+                    V fallOffset=new V(0,.84f*s*g.height,0);
+                    for(int i=0;i<pose.spine.Length;i++)pose.spine[i]-=fallOffset;
+                    for(int i=0;i<g.legs;i++){pose.roots[i]-=fallOffset;pose.knees[i]-=fallOffset*.59f;}
+                    pose.chest-=fallOffset;pose.hip-=fallOffset;pose.neck-=fallOffset*1.24f;pose.head-=fallOffset*1.54f;
+                    pose.gaze-=fallOffset*2;pose.blink=1;
+                }
+            }
             Tail(g, w, cycle, forward, right, dt, reset);
         }
 
@@ -182,7 +213,14 @@ namespace Genesis
             // Track fruit in front before reaching it. Keep the visual reaction
             // local to the skeleton so previewing a creature never consumes food.
             float aim = 0, lower = 0, nearest = 3.1f*size;
-            if (!w.autoWalk && effort>.02f)
+            bool dueling=w.InField && w.Fighting && (a==w.animals[0] || a==w.hunt.beast);
+            if(dueling)
+            {
+                var other=a==w.animals[0]?w.hunt.beast:w.animals[0];
+                var delta=new V(other.x-a.x,0,other.z-a.z);
+                aim=Limit(V.Dot(delta,right)*.26f,-.5f,.5f);
+            }
+            else if (!w.autoWalk && effort>.02f)
             {
                 foreach (Food f in w.food)
                 {
@@ -196,7 +234,7 @@ namespace Genesis
                     lower=Limit(1.7f-ahead/(2*size),0,1);
                 }
             }
-            float idle = 1-effort;
+            float idle = dueling?0:1-effort;
             float sniff = idle*Limit(1.35f*Sin(clock*1.55f-2),0,1);
             float scan = idle*(.16f*Sin(.84f*clock)+pose.alert*.22f*Cos(2.1f*clock));
             looking += (scan+aim+.38f*lean-looking)*response;

@@ -5,7 +5,8 @@ namespace Genesis
 {
     [Serializable] public sealed class Building
     {
-        public int kind;
+        public int kind,damage;
+        public static int Strength(int type)=>type==0?3:type==1?5:6;
         public float x,z,yaw;
     }
 
@@ -217,6 +218,7 @@ namespace Genesis
             foreach(var n in sites)
                 if(Dist2(b.x-n.point.x,b.z-n.point.z)<(r+n.radius)*(r+n.radius))return "Resource site in the way";
             foreach(var item in camp.buildings)if(Overlap(item,b))return "Too close to another structure";
+            if(InField && hunt.absent<=0 && Dist2(b.x-hunt.beast.x,b.z-hunt.beast.z)<(r+.6f)*(r+.6f))return "Predator in the way";
             foreach(var a in animals)
                 if(Dist2(b.x-a.x,b.z-a.z)<(r+.6f)*(r+.6f))return "Creature in the way";
             return "";
@@ -254,10 +256,16 @@ namespace Genesis
             int k=items[i].kind;
             camp.wood=Math.Min(999,camp.wood+WoodCost[k]/2);
             camp.stone=Math.Min(999,camp.stone+StoneCost[k]/2);
+            RemoveBuilding(i);
+            return "";
+        }
+
+        void RemoveBuilding(int i)
+        {
+            var items=camp.buildings;
             Array.Copy(items,i+1,items,i,items.Length-i-1);
             Array.Resize(ref camp.buildings,items.Length-1);
             Revision++;
-            return "";
         }
 
         // Push the body out along the shortest axis of the nearest fence log.
@@ -289,7 +297,7 @@ namespace Genesis
             for(int i=0;i<camp.buildings.Length;i++)
             {
                 var b=camp.buildings[i];
-                if(b==null || b.kind<0 || b.kind>2 || !(Math.Abs(b.yaw)<=Tau) || !Dry(b))return false;
+                if(b==null || b.kind<0 || b.kind>2 || b.damage<0 || b.damage>=Building.Strength(b.kind) || !(Math.Abs(b.yaw)<=Tau) || !Dry(b))return false;
                 for(int j=0;j<i;j++)if(Overlap(b,camp.buildings[j]))return false;
             }
             return true;

@@ -19,7 +19,7 @@ public static partial class Lab
     static Animal Player => W.animals[0];
     static readonly Rig[] rigs=new Rig[8];
     static readonly BioMesh mesh=new BioMesh();
-    static readonly float[] info=new float[100];
+    static readonly float[] info=new float[126];
     static float accumulator;
     static readonly RigOverlay bones=new RigOverlay();
     public static void Main() {}
@@ -60,6 +60,7 @@ public static partial class Lab
         state=next;
         accumulator=0;
         for(int i=0;i<rigs.Length;i++) rigs[i]=new Rig();
+        beastRig=new Rig();
         revision=-1;
         habitat=new Habitat();
         habitat.Build(W);
@@ -93,6 +94,7 @@ public static partial class Lab
         while(accumulator>=delta)
         {
             W.Step(delta,(float)x,(float)z,sprint||gait==2);
+            if(inField)beastRig.Step(W.hunt.beast,W,delta);
             accumulator-=delta;
             for(int i=0;i<rigs.Length;i++) rigs[i].Step(W.animals[i],W,delta);
         }

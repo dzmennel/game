@@ -101,7 +101,7 @@ export async function start(canvas) {
   const effects=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
   const flame=new T.PointLight(0xff8430,0,6)
   scene.add(flame)
-  const meshes={}, data=new Float32Array(100)
+  const meshes={}, data=new Float32Array(126)
   const bytes=a=>new Uint8Array(a.buffer,a.byteOffset,a.byteLength)
   function mesh(id,positions,colors,indices,marks) {
     let obj=meshes[id]
@@ -110,9 +110,9 @@ export async function start(canvas) {
       return
     }
     if(!obj){
-      obj=meshes[id]=new T.Mesh(new T.BufferGeometry(),id>=10?sea.material:id===8?bones:id===-6?ghost:id===-5?effects:id<=-3?resources:id<0?terrain:skin)
+      obj=meshes[id]=new T.Mesh(new T.BufferGeometry(),id>=10?sea.material:id===8?bones:id===-7?skin:id===-6?ghost:id===-5?effects:id<=-3?resources:id<0?terrain:skin)
       obj.frustumCulled=false
-      obj.castShadow=id>=-4&&id!==-2&&id!==8
+      obj.castShadow=id===-7||id>=-4&&id!==-2&&id!==8
       obj.renderOrder=id===8?10:0
       obj.receiveShadow=true
       if(id>=10) sea.add(obj,id-10)
@@ -243,10 +243,17 @@ export async function start(canvas) {
     flame.position.set(data[95],data[96],data[97])
     flame.intensity=data[98]*(8+Math.sin(time*8)+Math.sin(time*13))
     const {yaw,zoom,offset}=view
+    if(!view.field)for(const id of [-7,-6,-5])if(meshes[id])meshes[id].visible=false
+    const combat=view.field&&data[106]?1-T.MathUtils.smoothstep(data[102],5.9,9):0
     const pitch=view.field?Math.min(1.46,Math.max(.22,view.pitch+.31)):view.pitch
     const space=innerWidth-offset*2
-    const r=zoom*(view.field?1.52:1)*(view.compareScale||Math.max(.91,size*.99))*Math.max(8.45,10.6*innerHeight/Math.max(240,space))
+    const r=zoom*(view.field?1.52+.29*combat:1)*(view.compareScale||Math.max(.91,size*.99))*Math.max(8.45,10.6*innerHeight/Math.max(240,space))
     target.set(x-.42*size*Math.sin(angle),y+1.32*size,z-.42*size*Math.cos(angle))
+    if(combat){
+      const blend=.48*T.MathUtils.smoothstep(data[102],0,2.2)*combat
+      target.x+=(data[109]-x)*blend
+      target.z+=(data[111]-z)*blend
+    }
     camera.position.setFromSphericalCoords(r,Math.PI/2-pitch,yaw).add(target)
     camera.position.y=Math.max(camera.position.y,.3+Lab.Height(camera.position.x,camera.position.z))
     camera.lookAt(target)

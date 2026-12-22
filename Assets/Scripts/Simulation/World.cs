@@ -102,18 +102,19 @@ namespace Genesis
             }
         }
 
+        internal static bool ValidAnimal(Animal a) => a?.gene?.Valid()==true &&
+                    a.x*a.x + a.z*a.z <= 46.01f * 46.01f && Math.Abs(a.yaw) <= Tau &&
+                      a.speed >= 0 && a.speed <= 8 && Math.Abs(a.turn) <= 8 &&
+                      a.phase >= 0 && a.phase < float.PositiveInfinity && a.eaten >= 0 &&
+                      a.energy >= 0 && a.energy <= 100 && a.growth >= 0 && a.growth <= 1;
+
         public bool Valid()
         {
             if (!ValidCamp() || animals == null || animals.Length != Population || food == null || food.Length != Patches ||
                 !(day >= 0 && day < 1 && time >= 0 && time < float.PositiveInfinity)) return false;
-            foreach (var a in animals)
-            {
-                if (a == null || a.gene == null || !a.gene.Valid() ||
-                    !(a.x*a.x + a.z*a.z <= 46.01f * 46.01f && Math.Abs(a.yaw) <= Tau &&
-                      a.speed >= 0 && a.speed <= 8 && Math.Abs(a.turn) <= 8 &&
-                      a.phase >= 0 && a.phase < float.PositiveInfinity && a.eaten >= 0 &&
-                      a.energy >= 0 && a.energy <= 100 && a.growth >= 0 && a.growth <= 1)) return false;
-            }
+            if(hunt==null)hunt=new Hunt();
+            if(!hunt.Valid())return false;
+            foreach (var a in animals) if(!ValidAnimal(a))return false;
             foreach (var p in food)
                 if (p == null || !(p.x*p.x + p.z*p.z <= MapRadius*MapRadius && p.cooldown >= 0 && p.cooldown <= 24))
                     return false;

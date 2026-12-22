@@ -34,7 +34,20 @@ namespace Genesis
         {
             g=built;
             g.Clear();
-            foreach(var b in w.camp.buildings) Structure(w,b);
+            foreach(var b in w.camp.buildings)
+            {
+                int first=g.count;
+                Structure(w,b);
+                float damage=(float)b.damage/Building.Strength(b.kind);
+                if(damage==0)continue;
+                for(int i=first;i<g.count;i++)
+                {
+                    int k=3*i;
+                    g.colors[k+1]*=1-.7f*damage;
+                    g.colors[k+2]*=1-.85f*damage;
+                    g.vertices[k+1]-=damage*.16f*(1+Sin(9*g.vertices[k]+g.vertices[k+2]*3));
+                }
+            }
             for(int i=0;i<w.sites.Count;i++)
             {
                 if(w.camp.cooldown[i]<=0)continue;
@@ -148,14 +161,47 @@ namespace Genesis
                 for(int i=0;i<9;i++)
                 {
                     V dir=Radial(i*2.4f);
-                    float h=.8f+.17f*Sin(9*t+i)+.09f*Sin(16*t-i);
-                    Pole(p+Up*.21f+dir*.21f,p+Up*h+dir*.086f+X*(.064f*Sin(7*t+i)),.135f,
+                    float height=.8f+.17f*Sin(9*t+i)+.09f*Sin(16*t-i);
+                    Pole(p+Up*.21f+dir*.21f,p+Up*height+dir*.086f+X*(.064f*Sin(7*t+i)),.135f,
                         i%2==0?0xff6419:0xffda4a,.02f,5);
                     float u=(t*.68f+i*.315f)%1;
                     g.Oval(p+Up*(.6f+u*1.21f)+dir*(u*.35f)+X*(.14f*Sin(t*2+i)),X*.014f,Up*.043f,Z*.014f,0xffbc41,4,3);
                 }
             }
             if(!playing)return;
+            var h=w.hunt;
+            if(h.windup>0)
+            {
+                V target=new V(h.targetX,0,h.targetZ);
+                float radius=h.siege?1.13f:World.DangerRadius;
+                Ring(w,target,radius,0xff3f29);
+                Ring(w,target,radius*h.windup/World.Warning,0xffb05a);
+                for(int i=0;i<12;i++)
+                {
+                    V edge=target+Radial(i*.523599f)*radius;
+                    edge.y=w.Height(edge.x,edge.z);
+                    Pole(edge,edge+Up*(.12f+.25f*h.windup),.044f,0xff382a,.04f,4);
+                }
+            }
+            if(h.HasPack)
+            {
+                V p=new V(h.packX,w.Height(h.packX,h.packZ)+.33f,h.packZ);
+                g.Oval(p,X*.44f,Up*.34f,Z*.34f,0x985032);
+                g.Oval(p+Up*.13f,X*.45f,Up*.09f,Z*.35f,0xffc15e);
+                Pole(p,p+Up*1.6f,.027f,0xffc965,.18f);
+                Ring(w,p,.68f,0xffbe4b);
+            }
+            if(w.Splatter>0)
+            {
+                float age=.52f-w.Splatter;
+                for(int i=0;i<27;i++)
+                {
+                    V v=Radial(i*2.39f)*(1.6f+1.1f*Sin(7*i))+Up*(1.4f+1.6f*Cos(13*i));
+                    V p=w.Impact+v*age-Up*(5*age*age);
+                    float r=(.04f+.021f*Sin(i+1))*w.Splatter*2;
+                    g.Oval(p,X*r,Up*r*1.7f,Z*r,w.ImpactColor,4,3);
+                }
+            }
             if(w.Working>=0)
             {
                 var node=w.sites[w.Working];

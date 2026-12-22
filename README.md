@@ -1,14 +1,26 @@
 # Genesis · Echoes of Life
 
-**1.5 — Wilds**
+**1.6 — Ashmaw**
 
-Choose **Survival** to gather wood and stone and build a camp with your creature. Start in **Creature lab** to design a land animal with two to eight legs, or play **New life** to evolve a bioluminescent swimmer into a land descendant.
+Choose **Survival** to gather wood and stone and defend your camp from a six-legged predator. Start in **Creature lab** to design a land animal with two to eight legs, or play **New life** to evolve a bioluminescent swimmer into a land descendant.
 
-This English-language prototype includes predation, sharp teeth and visible blood in the water.
+This English-language prototype includes predation, sharp teeth and visible blood on land and in the water.
 
 ## Play offline
 
-Download [Genesis 1.5](Releases/Genesis-1.5.zip), extract the archive and open `Genesis.html` in a recent desktop browser with WebGL 2, WebAssembly and local storage. The player includes the runtime, fonts and other assets. If your browser restricts local HTML, run `python -m http.server 3000 --bind 127.0.0.1` in the extracted folder and visit `http://127.0.0.1:3000/Genesis.html`.
+Download [Genesis 1.6](Releases/Genesis-1.6.zip), extract the archive and open `Genesis.html` in a recent desktop browser with WebGL 2, WebAssembly and local storage. The player includes the runtime, fonts and other assets. If your browser restricts local HTML, run `python -m http.server 3000 --bind 127.0.0.1` in the extracted folder and visit `http://127.0.0.1:3000/Genesis.html`.
+
+### Surviving Ashmaw
+
+![A staged encounter in Survival showing the warning ring before a strike](Releases/Genesis-1.6-Ashmaw.jpg)
+
+Ashmaw patrols during daylight and gives chase within 6.5 metres. From 18:00 to 06:00 it tracks you across the valley. Press **G** to roar if you want to draw it out. Combat runs in Survival only.
+
+- **Dodge** with Shift and WASD. The outer red ring marks the impact area. The inner circle shrinks for 0.94 seconds. Get outside before it closes or put a palisade between you and Ashmaw. A hit costs 25 health.
+- **Bite** with **Q**. Your creature turns and snaps after a short wind-up. Stay in range until contact. A bite deals 26 damage, or 38 with the stone axe equipped. Killing Ashmaw restores up to 20 health and 30 energy and gives you 65 seconds before it returns.
+- **Defend the camp** by drawing Ashmaw away. A fire breaks after three hits, a shelter after five and a palisade after six. Each hit leaves visible damage. Press **T** within five metres to fully repair the nearest damaged structure for one wood and one stone.
+- **Heal** by eating sunfruit for eight health or resting at a fire or shelter when Ashmaw has stopped hunting.
+- **Respawn** with **Enter** at the newest surviving shelter or the starting clearing. You keep equipment and buildings. Half of each carried material, rounded down, drops in a pack. Move within 1.5 metres to recover supplies. Another drop merges with any outstanding pack up to capacity. You get ten seconds of protection unless you initiate combat.
 
 ### Your first camp
 
@@ -24,11 +36,11 @@ Download [Genesis 1.5](Releases/Genesis-1.5.zip), extract the archive and open `
 |---|---:|---:|---|
 | Campfire | 4 | 3 | Warmth and 4 energy per second at rest |
 | Shelter | 8 | 5 | Warmth and 8 energy per second at rest |
-| Palisade | 4 | 1 | Blocks your creature and wild grazers |
-| Stone axe | 3 | 2 | Faster chopping and 3 wood per strike |
+| Palisade | 4 | 1 | Blocks movement and bites in both directions |
+| Stone axe | 3 | 2 | Faster chopping, 3 wood per strike and stronger bites |
 | Stone pick | 2 | 3 | Faster mining and 3 stone per strike |
 
-Tools equip automatically. The stronger resting bonus applies where shelters and fires overlap. Regular energy costs still apply. The land world keeps stock, upgrades, buildings and partially harvested sites across saves and generations. Older worlds start with an empty inventory.
+Tools equip automatically. The stronger resting bonus applies where shelters and fires overlap. Regular energy costs still apply. The land world keeps stock, upgrades, buildings and partially harvested sites across saves and generations. Worlds from before 1.5 start with an empty inventory. Pre-1.6 worlds start at full health with undamaged buildings. Saves retain combat timers, including the target of an incoming strike.
 
 ### Skin and movement
 
@@ -55,6 +67,10 @@ Press **Esc** or **P** to pause. Save from the pause menu or with **Ctrl+S**. **
 | Input | Action |
 |---|---|
 | WASD, Shift | Move, sprint |
+| E, F | Chop wood, mine stone |
+| B in the browser | Show crafting and building recipes |
+| Q, G, T | Bite, roar, repair |
+| Enter | Confirm placement or respawn when fallen |
 | Hold right mouse and drag | Orbit the camera |
 | Mouse wheel | Zoom |
 | Space in the browser, P in Unity | Pause or resume |
@@ -83,6 +99,7 @@ The browser player uses .NET WebAssembly and Three.js. Unity and the browser sha
 
 - `Simulation/Survival.cs` handles harvest, costs, placement, rest and night exposure. `WorldGeneration/Habitat.cs` registers the resource sites in stable order. `WorldGeneration/CampMesh.cs` draws structures and animated effects.
 
+- `Simulation/Hunt.cs` handles patrols, attacks, damage, repairs, death and recovery.
 - `Primordial/Swimming.cs` steps the ocean. `CellMesh.cs` integrates the turning and swimming waves along the spine and articulates the fins, gills and jaws. `Pond.cs` handles generation, evolution and save validation.
 - Land motion uses Y up and Z forward. `Animation/Rig.cs` calculates planted contacts, two-bone inverse kinematics, slope alignment, spine flexion, feeding and tail lag. `CreatureEditor/BioMesh.cs` builds the skin around the pose.
 - `Assets/Shaders/Hide.hlsl` shades the rest-pose coordinates on each animated mesh. Unity includes the file directly. `Web/hide.js` translates the shared math for the WebGL material.
@@ -100,7 +117,7 @@ npm test
 
 Run `npm run dev` for development. Restart after C# changes. The build outputs `Web/dist` and the portable `Builds/Genesis.html`. The latter includes licenses for the runtime, Three.js, Lucide and fonts.
 
-The browser tests use Chromium at `/usr/bin/chromium`. Set `CHROMIUM` to override the executable. Playwright serves only the bundled HTML and rejects other network requests. The cloud browser restricts direct file access. The Survival test gathers both resources, places a campfire and reloads the camp. The render test holds the camera, pose and base color fixed, compares pixels for all three patterns, restores the first appearance and verifies zoom while swimming.
+The browser tests use Chromium at `/usr/bin/chromium`. Set `CHROMIUM` to override the executable. Playwright serves only the bundled HTML and rejects other network requests. The cloud browser restricts direct file access. The Survival test gathers both resources, places a campfire and reloads the camp. The combat test stages encounters from a saved world, then uses the player controls to roar, attack, defeat Ashmaw, repair a palisade and locate a dropped pack after respawning. The render test holds the camera, pose and base color fixed, compares pixels for all three patterns, restores the first appearance and verifies zoom while swimming.
 
 ### Unity and Windows
 
@@ -112,6 +129,6 @@ Open the project in an activated Unity 6000.7.1f1 editor with Windows Build Supp
 
 ## Verification and limits
 
-Nine .NET suites cover movement, simulation, genetics, body geometry, terrain, gathering, building, saves, the ocean campaign on all difficulties and swimming geometry. Mesh tests check that skin coordinates stay fixed during gait changes, jaw motion and swimming. The Unity runtime C# has also been compiled against UnityEngine 2021.3.33 references. Unity 6.7 import, editor scripts, shaders, JsonUtility, the Windows player and Unity Profiler require the Unity editor and remain unverified. Target hardware frame rate has not been measured.
+Ten .NET suites cover movement, simulation, genetics, body geometry, terrain, gathering, building, combat, pack recovery, saves, the ocean campaign on all difficulties and swimming geometry. Mesh tests check that skin coordinates stay fixed during gait changes, jaw motion and swimming. The Unity runtime C# has also been compiled against UnityEngine 2021.3.33 references. Unity 6.7 import, editor scripts, shaders, JsonUtility, the Windows player and Unity Profiler require the Unity editor and remain unverified. Target hardware frame rate has not been measured.
 
-The ocean is a short playable stage. The transition to land uses the lab. Later epochs, autonomous reproduction among land grazers and juvenile land animals are outside this build. Small pebbles and distant tree silhouettes are decorative. Only palisades block travel. There is no structure damage or land death system. Extreme proportions and tight turns can still cause limbs to overlap.
+The ocean is a short playable stage. The transition to land uses the lab. Later epochs, autonomous reproduction among land grazers and juvenile land animals are outside this build. Small pebbles and distant tree silhouettes are decorative. Only palisades block travel. There is one land predator. Its pursuit uses direct steering and it attacks structures in its path. Extreme proportions and tight turns can still cause limbs to overlap.

@@ -27,7 +27,10 @@ namespace Genesis
         Surface[] population;
         Habitat habitat;
         readonly CampMesh campMesh=new CampMesh();
-        Surface resources,buildings,workEffects,blueprint;
+        Surface resources,buildings,workEffects,blueprint,predator;
+        readonly BioMesh beastMesh=new BioMesh();
+        Rig beastRig;
+        int lastEvent;
         int campRevision;
         Vector3 lastPointer;
         bool rotating;
@@ -77,6 +80,7 @@ namespace Genesis
             buildings=new Surface(labRoot.transform,"Camp",scenery,false);
             workEffects=new Surface(labRoot.transform,"Work effects",surface,true);
             blueprint=new Surface(labRoot.transform,"Placement",surface,true);
+            predator=new Surface(labRoot.transform,"Ashmaw",surface,true);
             joints=new Surface(labRoot.transform,"Skeleton",bones,true);
             joints.renderer.shadowCastingMode=ShadowCastingMode.Off;
             water=new Surface(labRoot.transform,"Stream",river,false);
@@ -94,6 +98,8 @@ namespace Genesis
         void LoadWorld(World value)
         {
             world=value;
+            lastEvent=world.EventNumber;
+            beastRig=new Rig();
             accumulator=0;
             int count=world.animals.Length;
             rigs=new Rig[count];
@@ -211,6 +217,7 @@ namespace Genesis
             while(accumulator>=dt)
             {
                 world.Step(dt,x*cs-z*sn,-x*sn-z*cs,sprint);
+                if(world.InField)beastRig.Step(world.hunt.beast,world,dt);
                 for(int i=0;i<rigs.Length;i++) rigs[i].Step(world.animals[i],world,dt);
                 accumulator-=dt;
             }
@@ -238,6 +245,19 @@ namespace Genesis
                     }
                     Frame(a);
                 }
+            }
+            predator.renderer.enabled=world.InField && world.hunt.absent<=0 && world.EnemyDistance<32;
+            if(predator.renderer.enabled)
+            {
+                beastRig.Step(world.hunt.beast,world,0);
+                beastMesh.Build(world.hunt.beast,beastRig.pose,true,true);
+                predator.Upload(beastMesh.geo);
+            }
+            if(lastEvent!=world.EventNumber)
+            {
+                lastEvent=world.EventNumber;
+                Notify(world.Report);
+                if(world.Fallen)Save(1);
             }
             DrawFood();
             if(campRevision!=world.Revision)
@@ -273,9 +293,11 @@ namespace Genesis
             Vector3 target=new Vector3(-a.x+.42f*size*Mathf.Sin(a.yaw),
                 world.Height(a.x,a.z)+1.32f*size,a.z-.42f*size*Mathf.Cos(a.yaw));
             bool fieldView=view==View.World;
+            float combat=fieldView && world.Fighting?Mathf.SmoothStep(0,1,Mathf.InverseLerp(9,5.9f,world.EnemyDistance)):0;
+            target+=new Vector3(a.x-world.hunt.beast.x,0,world.hunt.beast.z-a.z)*(.48f*combat);
             float angle=fieldView?Mathf.Min(1.48f,pitch+.31f):pitch;
             Vector3 pos=target+new Vector3(-Mathf.Sin(yaw)*Mathf.Cos(angle),
-                Mathf.Sin(angle),Mathf.Cos(yaw)*Mathf.Cos(angle))*((fieldView?13f:8.45f)*zoom*size);
+                Mathf.Sin(angle),Mathf.Cos(yaw)*Mathf.Cos(angle))*((fieldView?13f+2.6f*combat:8.45f)*zoom*size);
             pos.y=Mathf.Max(pos.y,.3f+world.Height(-pos.x,pos.z));
             lens.transform.position=pos;
             lens.transform.LookAt(target);

@@ -11,12 +11,14 @@ namespace Genesis
             dt /= count;
             for (int tick = 0; tick < count; tick++)
             {
+                if(InField && Fallen)return;
                 time += dt;
                 day = (day + dt / 180) % 1;
                 foreach (Food f in food) f.cooldown = Math.Max(0, f.cooldown - dt);
                 float moveX=dx,moveZ=dz;
                 Work(dt,ref moveX,ref moveZ);
                 Move(animals[0], dt, moveX, moveZ, sprint && Working<0, autoWalk);
+                if(InField)Combat(dt);
                 for (int i = 1; i < animals.Length; ++i)
                 {
                     var a = animals[i];
@@ -72,7 +74,7 @@ namespace Genesis
             }
         }
 
-        void Move(Animal a, float dt, float dx, float dz, bool sprint, bool circle)
+        void Move(Animal a, float dt, float dx, float dz, bool sprint, bool circle, bool predator=false)
         {
             Gene g = a.gene;
             bool active = circle || dx*dx + dz*dz > .0001f;
@@ -83,7 +85,7 @@ namespace Genesis
 
             float scale = g.size * Sqrt(g.height);
             bool run = sprint && (circle || a.energy > 0);
-            float target = (run ? 4.4f : 2.1f) * scale;
+            float target = predator ? (run ? 3.48f : 1.65f) : (run ? 4.4f : 2.1f) * scale;
             if (!circle) target *= active ? Math.Max(0, Cos(error)) : 0;
             float angular = circle ? a.speed / 3.5f : Limit(8 * error, -3.8f, 3.8f);
             a.turn += (angular - a.turn) * Math.Min(1, 16 * dt);
@@ -108,7 +110,7 @@ namespace Genesis
             a.phase += (Math.Max(distance, arc) + .5f * Math.Min(distance, arc)) * Tau / Rig.Stride(g);
 
             // Gait previews should not exhaust the subject or alter selected size.
-            if (circle) return;
+            if (circle || predator) return;
             a.energy = Math.Max(0, a.energy - (.2f * dt + distance * (run ? 1.8f : .47f)));
             foreach (var f in food)
             {
@@ -117,6 +119,7 @@ namespace Genesis
                 if (fx*fx + fz*fz > 1.21f * g.size * g.size) continue;
                 f.cooldown = 24;
                 a.energy = Math.Min(100, a.energy + 24);
+                if(InField && a==animals[0])hunt.health=Math.Min(100,hunt.health+8);
                 ++a.eaten;
                 a.growth += .2f;
                 if (a.growth >= 1)
