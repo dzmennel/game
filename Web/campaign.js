@@ -78,7 +78,7 @@ export function createCampaign({Lab,sea,canvas,notify,enterLab}){
           ${action('seaOptions','settings','Settings')}
         </div>
       </div>
-      <div id="seaVersion">ABYSS　/　1.3</div>
+      <div id="seaVersion">ABYSS　/　1.4</div>
       <div id="seaModal" hidden></div>`
     $('#sSound').onclick=()=>{
       sound=!sound
@@ -235,7 +235,7 @@ export function createCampaign({Lab,sea,canvas,notify,enterLab}){
     $('#injury').style.opacity=Math.max(0,d[8]-.4)
     $('#seaProgress').textContent=`Mutations  ${d[6]} / 4　·　Offspring  ${d[16]}`
     $('#seaGuide').textContent=d[6]?'Hunt purple grazers  ·  Avoid red hunters':
-      'Follow the golden trail →   '+(matchMedia('(pointer:coarse)').matches?'Press and hold':'WASD  ·  Shift')
+      'Follow the golden trail →   '+(matchMedia('(pointer:coarse)').matches?'Press and hold':'WASD  ·  Shift  ·  Scroll to zoom')
     radar()
   }
   const key=(a,b)=>Number(keys.has(a)||keys.has(b))
@@ -286,6 +286,11 @@ export function createCampaign({Lab,sea,canvas,notify,enterLab}){
     const x=e.clientX-innerWidth/2,y=innerHeight/2-e.clientY
     pointer=Math.hypot(x,y)>12?[x,y]:null
   }
+  canvas.addEventListener('wheel',e=>{
+    if(mode!=='game')return
+    e.preventDefault()
+    sea.zoomBy(e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1))
+  },{passive:false})
   canvas.addEventListener('pointerdown',e=>{
     if(mode!=='game')return
     canvas.setPointerCapture(e.pointerId)

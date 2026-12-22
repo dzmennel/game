@@ -1,6 +1,6 @@
 # Genesis · Echoes of Life
 
-**1.3 — Abyss**
+**1.4 — Abyss**
 
 Hunt through a dark ocean as a bioluminescent swimmer, evolve four times, then take your descendant into the creature lab. You can also open the lab directly to build and animate a land animal with two to eight legs.
 
@@ -8,11 +8,13 @@ This English-language prototype includes predation, sharp teeth and visible bloo
 
 ## Play offline
 
-Download [Genesis 1.3](Releases/Genesis-1.3.zip), extract the archive and open `Genesis.html` in a recent desktop browser with WebGL 2, WebAssembly and local storage. The player includes the runtime, fonts and other assets. If your browser restricts local HTML, run `python -m http.server 3000 --bind 127.0.0.1` in the extracted folder and visit `http://127.0.0.1:3000/Genesis.html`.
+Download [Genesis 1.4](Releases/Genesis-1.4.zip), extract the archive and open `Genesis.html` in a recent desktop browser with WebGL 2, WebAssembly and local storage. The player includes the runtime, fonts and other assets. If your browser restricts local HTML, run `python -m http.server 3000 --bind 127.0.0.1` in the extracted folder and visit `http://127.0.0.1:3000/Genesis.html`.
 
-### Watch the creatures move
+### Skin and movement
 
-[Watch the motion clip](Releases/Genesis-1.3-Motion.mp4) for a staged hunt and a walk-to-run transition. The clip uses fixed simulation steps with the interface hidden.
+Open **Creature lab → Editor → Skin & markings** and choose **Stripes**, **Spots** or **Marble**. Pair each pattern with any of six colors. Drag to turn the camera and scroll to inspect individual scales, the plates along the belly, the horn ridges and the iris.
+
+[Compare the same pose in 1.3 and 1.4](Releases/Genesis-1.4-Comparison.jpg) or [watch the new skins in motion](Releases/Genesis-1.4-Motion.mp4). The clip uses fixed simulation steps with the interface hidden.
 
 In **Creature lab**, select **Walk**, then **Run**. Drag to view the animal from the side. Watch how the shoulders settle over a supporting paw, the wrist folds on the way forward and the claws level out before contact. A quadruped moves from a four-beat walk to a diagonal trot. Longer bodies pass the step from one pair of limbs to the next. The head follows nearby fruit during manual travel. At rest the animal breathes, scans and sniffs.
 
@@ -21,7 +23,7 @@ In **Lab**, inspect the skeleton and foot clearance. In the browser, use the spe
 ### Ocean
 
 1. Select **New life**, choose a seed and difficulty, then select **Begin evolution**. Repeating the seed and difficulty recreates the starting conditions.
-2. Hold **D** or **→** to follow the first five golden spores. Swim with WASD or the arrow keys. Hold Shift to sprint. In the browser, hold the mouse or your finger in the direction you want to go.
+2. Hold **D** or **→** to follow the first five golden spores. Swim with WASD or the arrow keys. Hold Shift to sprint. Scroll to zoom in or out while swimming. In the browser, hold the mouse or your finger in the direction you want to go.
 3. Spores give one biomass and purple grazers give two. Five red hunters pursue nearby prey. Watch the map for danger. The swimmer bends into turns, sweeps its fins and leaves bubbles in its wake. Bites release blood at the point of contact. The wounded creature recoils and is briefly protected from further hits.
 4. Choose a mutation at 5, 12, 21 and 32 biomass. A flagellum increases speed, armor reduces damage, a filter increases reach and photosynthesis restores health and energy. Each adaptation adds a young swimmer that helps gather food.
 5. The final choice unlocks a descendant. Armor and filters influence leg count. All four adaptations shape the body, and the most frequent trait determines color. In the browser, applying the descendant changes the current design and can be undone. Unity starts a new lab world using the ocean seed. Save your old world manually first if you want to keep it.
@@ -39,21 +41,21 @@ Press **Esc** or **P** to pause. Save from the pause menu or with **Ctrl+S**. **
 | Esc | Settings and saves |
 | F3 | Motion diagnostics |
 
-Choose **World** to explore the meadow and river with seven other grazers. Eating the first orange fruit increases size. Further growth happens every five fruits up to the size limit. Fruit returns after 24 simulation seconds. A day lasts three simulation minutes.
+Choose **World** to explore the conifer forest and riverbank with seven other grazers. Eating the first orange fruit increases size. Further growth happens every five fruits up to the size limit. Fruit returns after 24 simulation seconds. A day lasts three simulation minutes.
 
 ### Lineage
 
 Select a mate and compare offspring A, B and C. The world pauses during comparison. The browser lets you inspect each parent and the child at the same scale.
 
-A child inherits the leg count of one parent. Each body proportion blends both parents' values with contributions between 20% and 80%. One proportion changes by another 3 to 8 percentage points within the editor limits. The earlier palette entry dominates when two color alleles differ. A carried color may emerge again later. A manual color change overrides both alleles while the selected color differs from the inherited one.
+A child inherits its leg count and markings independently. Each trait has a 50% chance of coming from either parent. Each body proportion blends both parents' values with contributions between 20% and 80%. One proportion changes by another 3 to 8 percentage points within the editor limits. The earlier palette entry dominates when two color alleles differ. A carried color may emerge again later. A manual color change overrides both alleles while the selected color differs from the inherited one.
 
 **Play as offspring** gives you an adult successor in the same location with full energy and a fresh food counter. Other animals and world time are preserved. The family tree keeps the last twelve pairings.
 
 ## Saves
 
-The ocean and lab each have separate manual and automatic slots. The lab loads its autosave on entry and saves every 45 seconds during play and on normal exit. Existing saves keep their user-entered names. Older ocean saves initialize the new motion fields at rest. The lab upgrades version 1 saves to version 2 at generation zero.
+The ocean and lab each have separate manual and automatic slots. The lab loads its autosave on entry and saves every 45 seconds during play and on normal exit. Existing saves keep their user-entered names. Older ocean saves initialize the new motion fields at rest. The lab upgrades version 1 saves to version 2 at generation zero. Creatures from saves without markings start with stripes.
 
-Browser storage is specific to the browser profile and origin. Use **Settings → Export** in the lab before changing device, path or port. Import accepts valid Genesis JSON up to 1 MB. Importing the whole world includes its lineage. Importing just the creature applies its body and color. Ocean saves are local only. Unity uses `Application.persistentDataPath`, checks temporary JSON before replacement and retains backup files.
+Browser storage is specific to the browser profile and origin. Use **Settings → Export** in the lab before changing device, path or port. Import accepts valid Genesis JSON up to 1 MB. Importing the whole world includes its lineage. Importing just the creature applies its body, color and markings. Ocean saves are local only. Unity uses `Application.persistentDataPath`, checks temporary JSON before replacement and retains backup files.
 
 ## Develop and test
 
@@ -61,6 +63,7 @@ The browser player uses .NET WebAssembly and Three.js. Unity and the browser sha
 
 - `Primordial/Swimming.cs` steps the ocean. `CellMesh.cs` integrates the turning and swimming waves along the spine and articulates the fins, gills and jaws. `Pond.cs` handles generation, evolution and save validation.
 - Land motion uses Y up and Z forward. `Animation/Rig.cs` calculates planted contacts, two-bone inverse kinematics, slope alignment, spine flexion, feeding and tail lag. `CreatureEditor/BioMesh.cs` builds the skin around the pose.
+- `Assets/Shaders/Hide.hlsl` shades the rest-pose coordinates on each animated mesh. Unity includes the file directly. `Web/hide.js` translates the shared math for the WebGL material.
 - `Genetics/Inheritance.cs` keeps inheritance randomness separate from editor mutations. Previews use a dedicated skeleton. The pose is rebuilt after loading.
 
 From the project root, use .NET SDK 8.0.410, Node 24 and npm 11. The first setup needs NuGet and npm access.
@@ -75,7 +78,7 @@ npm test
 
 Run `npm run dev` for development. Restart after C# changes. The build outputs `Web/dist` and the portable `Builds/Genesis.html`. The latter includes licenses for the runtime, Three.js, Lucide and fonts.
 
-The browser tests use Chromium at `/usr/bin/chromium`. Set `CHROMIUM` to override the executable. Playwright serves only the bundled HTML and rejects other network requests. The cloud browser restricts direct file access.
+The browser tests use Chromium at `/usr/bin/chromium`. Set `CHROMIUM` to override the executable. Playwright serves only the bundled HTML and rejects other network requests. The cloud browser restricts direct file access. The render test holds the camera, pose and base color fixed, compares pixels for all three patterns, restores the first appearance and verifies zoom while swimming.
 
 ### Unity and Windows
 
@@ -87,6 +90,6 @@ Open the project in an activated Unity 6000.7.1f1 editor with Windows Build Supp
 
 ## Verification and limits
 
-Eight .NET suites cover movement, simulation, genetics, body geometry, terrain, saves, the ocean campaign on all difficulties and swimming geometry. The Unity runtime C# has also been compiled against UnityEngine 2021.3.33 references. Unity 6.7 import, editor scripts, shaders, JsonUtility, the Windows player and Unity Profiler require the Unity editor and remain unverified. Target hardware frame rate has not been measured.
+Eight .NET suites cover movement, simulation, genetics, body geometry, terrain, saves, the ocean campaign on all difficulties and swimming geometry. Mesh tests check that skin coordinates stay fixed during gait changes, jaw motion and swimming. The Unity runtime C# has also been compiled against UnityEngine 2021.4.33 references. Unity 6.7 import, editor scripts, shaders, JsonUtility, the Windows player and Unity Profiler require the Unity editor and remain unverified. Target hardware frame rate has not been measured.
 
 The ocean is a short playable stage. The transition to land uses the lab. Later epochs, autonomous reproduction among land grazers and juvenile land animals are outside this build. Trees and rocks are decorative. Extreme proportions and tight turns can still cause limbs to overlap.

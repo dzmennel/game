@@ -160,6 +160,7 @@ namespace Genesis
             bool drag=Input.GetMouseButton(1);
             float scroll=Input.mouseScrollDelta.y;
 #endif
+            if(stage==Stage.Ocean) oceanZoom=Mathf.Clamp(oceanZoom-scroll*.08f,.52f,1.3f);
             if(stage==Stage.Lab && pointer.x>panelWidth)
             {
                 zoom=Mathf.Clamp(zoom-scroll*.08f,.52f,2.4f);
@@ -271,6 +272,7 @@ namespace Genesis
             public readonly MeshRenderer renderer;
             Vector3[] positions=new Vector3[0];
             Color[] colors=new Color[0];
+            Vector4[] skin=new Vector4[0];
             int[] indices=new int[0];
             public Surface(Transform root,string name,Material material,bool dynamicMesh)
             {
@@ -290,6 +292,7 @@ namespace Genesis
                     colors=new Color[g.count];
                 }
                 if(indices.Length<g.indexCount) indices=new int[g.indexCount];
+                if(skin.Length<g.count) skin=new Vector4[g.count];
                 bool linear=QualitySettings.activeColorSpace==ColorSpace.Linear;
                 for(int i=0;i<g.count;i++)
                 {
@@ -297,6 +300,11 @@ namespace Genesis
                     positions[i]=new Vector3(-g.vertices[j],g.vertices[j+1],g.vertices[j+2]);
                     var c=new Color(g.colors[j],g.colors[j+1],g.colors[j+2]);
                     colors[i]=linear?c.linear:c;
+                    if(g.skin.Length>0)
+                    {
+                        int k=i*4;
+                        skin[i]=new Vector4(g.skin[k],g.skin[k+1],g.skin[k+2],g.skin[k+3]);
+                    }
                 }
                 for(int i=0;i<g.indexCount;i+=3)
                 {
@@ -306,6 +314,8 @@ namespace Genesis
                 if(g.count==0) return;
                 mesh.SetVertices(positions,0,g.count);
                 mesh.SetColors(colors,0,g.count);
+                // An omitted UV channel can default to w=1 and select the striped hide.
+                mesh.SetUVs(0,skin,0,g.count);
                 mesh.SetTriangles(indices,0,g.indexCount,0);
                 mesh.RecalculateNormals();
             }

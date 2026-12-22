@@ -49,6 +49,7 @@ namespace Genesis
                 a.yaw = w.Next() * Tau;
                 a.energy = 40 + 60 * w.Next();
                 a.gene.color = 1 + (i - 1) % 5;
+                a.gene.pattern = (i + (int)((uint)seed % 3)) % 3;
                 a.gene.legs = 2 + 2 * (i % 4);
                 a.gene.size = .73f + .32f * w.Next();
                 a.gene.height = .8f + .4f * w.Next();
@@ -91,7 +92,13 @@ namespace Genesis
                 case 2: g.height = Vary(g.height, change); break;
                 case 3: g.length = Vary(g.length, change); break;
                 case 4: g.tail = Vary(g.tail, change); break;
-                default: g.color = (g.color + 1 + (int)(Next() * 5)) % 6; break;
+                default:
+                    // Keep the old pigment roll and cursor. Its fractional part
+                    // chooses one of the two alternate markings.
+                    float pigment = Next() * 5;
+                    g.color = (g.color + 1 + (int)pigment) % 6;
+                    g.pattern = (g.pattern + (pigment - (int)pigment < .5f ? 1 : 2)) % 3;
+                    break;
             }
         }
 

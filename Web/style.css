@@ -50,19 +50,21 @@ label,#stats .row{font-size:13px;color:#d9e6e9}
 .segment{background:#05132080;border-radius:10px;gap:4px;padding:4px}
 #legs{margin-top:8px;border:1px solid #edffff12}
 .segment button{flex:1;height:31px;border-radius:7px;padding:0 13px;color:#b9cbd6}
-.segment .active,.segment .active:hover{color:var(--aqua);background:#58f5ce2b;box-shadow:inset 0 0 0 1px #6afde555}
+.segment .active,.segment .active:hover{color:var(--aqua);background:#ffc4901c;box-shadow:inset 0 0 0 1px #e8a46452}
 output{font:600 13px 'Space Grotesk Variable';color:var(--aqua);font-variant-numeric:tabular-nums}
 #traits label{display:block;margin-top:15px}
 input[type=range]{cursor:pointer;appearance:none;display:block;width:100%;margin:10px 0 0;height:5px;border-radius:4px;background:linear-gradient(90deg,var(--aqua) var(--v),#bedde636 var(--v))}
 input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;background:#c3fff3;border-radius:100%;box-shadow:0 0 0 3px #6ef5df26,0 2px 4px #021d2d88}
+#patterns{margin-top:17px}
+#patterns button{font-size:13px;padding:0 5px}
 #colors{padding:0 3px}
 #colors button{padding:0;width:29px;height:29px;background:var(--swatch);border-radius:50%;box-shadow:inset 0 1px 3px #fff5}
 #colors button:hover{transform:scale(1.09)}
 #colors .active{outline:2px solid white;outline-offset:3px}
 #colors svg{display:none;color:#04252e;stroke-width:3}
 #colors .active svg{display:block}
-#mutate{width:100%;margin-top:22px;color:var(--aqua);background:#4af9d014;border:1px solid #74efd573;height:43px}
-#mutate:hover{background:#4af9d02e}
+#mutate{width:100%;margin-top:22px;color:var(--aqua);background:#ffc49014;border:1px solid #e8a46473;height:43px}
+#mutate:hover{background:#ffc4902e}
 #clock,#tools{position:absolute;right:var(--edge)}
 #clock{top:98px;gap:9px;padding:9px 14px;border-radius:30px;font:600 14px 'Space Grotesk Variable'}
 #clock svg{color:#ffda7e}
@@ -105,7 +107,7 @@ dialog .row button{flex:1}
 #children canvas{min-width:0;width:100%;aspect-ratio:4/3}
 #succeed{width:100%}
 #details table{border-collapse:collapse;width:100%;margin:18px 0 12px}
-#details th,#details td{font-size:12px;text-align:right;padding:4px;color:#d5e5ea;font-variant-numeric:tabular-nums}
+#details th,#details td{font-size:12px;text-align:right;padding:3px;color:#d5e5ea;font-variant-numeric:tabular-nums}
 #details th{font-weight:800;color:#a4b6c1}
 #details th:first-child,#details td:first-child{text-align:left;padding-left:0}
 #details .active{background:#69f9d313;color:var(--aqua)}
@@ -132,8 +134,9 @@ dialog .row button{flex:1}
 .import-card canvas{width:38%}
 .import-card strong{color:var(--aqua);overflow-wrap:anywhere}
 @media(min-width:961px){#lineage{width:332px}}
-@media(max-height:735px) and (min-width:740px){
+@media(max-height:820px) and (min-width:740px){
  aside.glass{padding:16px 20px;max-height:calc(100dvh - 105px)}
+ #patterns{margin-top:14px}
  #traits label{margin-top:12px}hr{margin:14px 0}.subtitle{margin-bottom:10px}#mutate{margin-top:16px}
  header{top:14px}footer{bottom:15px}
 }

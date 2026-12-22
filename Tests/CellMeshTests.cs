@@ -36,7 +36,7 @@ namespace Genesis
                 {
                     actor.kind = kind;
                     int[] indices = null;
-                    float[] pose = null;
+                    float[] pose = null, markings = null;
                     for (int step = 0; step < 6; step++)
                     {
                         actor.phase = step;
@@ -64,10 +64,23 @@ namespace Genesis
                                 else if (baseline >= g.count) throw new Exception("Missing adaptation");
                             }
                             indices = triangles.ToArray();
+                            markings = g.skin.AsSpan(0,4*g.count).ToArray();
+                            if (kind == 0)
+                            {
+                                int scales=0, fins=0;
+                                for (int i=3;i<markings.Length;i+=4)
+                                {
+                                    if (markings[i]==8) scales++;
+                                    if (markings[i]==9) fins++;
+                                }
+                                if (scales==0 || fins==0) throw new Exception("Missing ocean materials");
+                            }
                             pose = g.vertices.AsSpan(0, 3*g.count).ToArray();
                         }
                         else if (!triangles.SequenceEqual(indices) || g.vertices.AsSpan(0, 3*g.count).SequenceEqual(pose))
                             throw new Exception("Topology changed or animation stalled");
+                        else if (!g.skin.AsSpan(0,4*g.count).SequenceEqual(markings))
+                            throw new Exception("Skin slipped during swimming");
                     }
                 }
             }

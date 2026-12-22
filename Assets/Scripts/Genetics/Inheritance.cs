@@ -41,7 +41,7 @@ namespace Genesis
 
         static Gene CopyGene(Gene g) => new Gene
         {
-            legs = g.legs, color = g.color, size = g.size,
+            legs = g.legs, color = g.color, pattern = g.pattern, size = g.size,
             length = g.length, height = g.height, tail = g.tail
         };
 
@@ -78,6 +78,8 @@ namespace Genesis
                 case 2: child.length = Vary(child.length, shift); break;
                 default: child.tail = Vary(child.tail, shift); break;
             }
+            // Draw after the other traits to preserve previews from older saves.
+            child.pattern = cross.Draw() < .5f ? a.pattern : b.pattern;
             return child;
         }
         public void Succeed(int partner, int variant)

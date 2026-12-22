@@ -10,7 +10,7 @@ namespace Genesis
     /// </summary>
     public sealed class BioMesh
     {
-        public Geometry geo = new Geometry();
+        public Geometry geo = new Geometry(true);
 
         const int Cream = 0xb29c7b, Honey = 0x94452d, Coral = 0xa82d27;
         const int Peach = 0xff7438, Ink = 0x090c14, Pearl = 0xffe6ae;
@@ -28,7 +28,10 @@ namespace Genesis
         readonly float[] widths = new float[32], heights = new float[32];
         readonly int[] baseColors = new int[32], topColors = new int[32], bottomColors = new int[32];
         readonly float[] cos = new float[32], sin = new float[32];
-        int n, cachedSides;
+        // Fixed anatomical landmarks keep detail pinned during breathing,
+        // wrist flexion, neck compression and changes in gait.
+        static readonly float[] LegStation = {0,.1f,.19f,.29f,.45f,.77f,.90f,.99f,1.08f,1.19f,1.51f,1.71f,1.85f};
+        int n, cachedSides, markings;
         V right, forward;
         float scale;
         int body, shade, light, dark;
@@ -54,7 +57,7 @@ namespace Genesis
             n++;
         }
 
-        void Sweep(V wide, int sides, V axis=default, bool belly=false, int innerEar=0, bool barred=false)
+        void Sweep(V wide, int sides, V axis=default, bool belly=false, int innerEar=0, int surface=0)
         {
             if (cachedSides!=sides)
             {
@@ -66,6 +69,8 @@ namespace Genesis
                 }
                 cachedSides=sides;
             }
+            // Encode the inherited pattern in the high bits on limbs and face.
+            int material=surface==4 || surface==5 || surface==11 ? surface+16*markings : surface;
             int first=-1;
             for (int i=0;i<n;i++)
             {
@@ -80,12 +85,6 @@ namespace Genesis
                     float f=sin[j];
                     int c = f>0 ? Blend(baseColors[i],topColors[i],f*f)
                                 : Blend(baseColors[i],bottomColors[i],belly ? (-f-.27f)*3.9f : -f);
-                    if (barred && f>-.45f)
-                    {
-                        // Tapered bands arch over the rib cage and continue down the tail.
-                        float vline=(float)Math.Cos(i*2.7 + 2.4*f + .65*Math.Sin(i*2.3));
-                        c=Blend(c,dark,(vline+.22f)*(f+.45f)*1.6f);
-                    }
                     if (innerEar!=0)
                     {
                         // Inlay shares the frond surface, preventing edge flicker.
@@ -94,6 +93,12 @@ namespace Genesis
                         c=Blend(c,Blend(Peach,Coral,t*1.7f),(f*innerEar-edge)*12f);
                     }
                     int idx=geo.Add(points[i]+u*cos[j]+v*f,c);
+                    if(surface!=0)
+                    {
+                        float station=surface<=3 ? (20-i)*.205f :
+                            surface==4 ? LegStation[i] : surface==5 ? -SkullZ[i] : (float)i/(n-1);
+                        geo.Mark(station,cos[j],f,material);
+                    }
                     if (i==0 && j==0) first=idx;
                 }
                 if (i==0) continue;
@@ -105,7 +110,10 @@ namespace Genesis
                 }
             }
             int last=first+(n-1)*sides;
-            int startCap=geo.Add(points[0],baseColors[0]), endCap=geo.Add(points[n-1],baseColors[n-1]);
+            int startCap=geo.Add(points[0],baseColors[0]);
+            if (surface!=0) geo.Mark(geo.skin[first*4],0,0,material);
+            int endCap=geo.Add(points[n-1],baseColors[n-1]);
+            if (surface!=0) geo.Mark(geo.skin[last*4],0,0,material);
             for (int j=0;j<sides;j++)
             {
                 int k=(j+1)%sides;
@@ -126,8 +134,9 @@ namespace Genesis
             geo.Clear();
             high=detailed;
             scale=a.gene.size;
-            body=Blend(Palette.Colors[a.gene.color],Ink,.16f);
-            shade=Blend(body,0x07121b,.52f);
+            markings=a.gene.pattern;
+            body=Palette.Colors[a.gene.color];
+            shade=Blend(body,0x0b2132,.36f);
             dark=Blend(body,0x07121b,.74f);
             light=Blend(body,Pearl,.32f);
             forward=new V((float)Math.Sin(a.yaw),0,(float)Math.Cos(a.yaw));
@@ -157,7 +166,7 @@ namespace Genesis
             Ring(p.head,.28f,.26f,body,shade,Cream);
             // Ease the transition where the spine turns up into the neck.
             points[20]=(points[19]+points[20]*2+points[21])/4;
-            Sweep(right,high?32:10,default,true,0,true);
+            Sweep(right,high?32:10,default,true,0,1+markings);
             for (int i=0;i<5;i++)
             {
                 int k=i*2;
@@ -207,7 +216,7 @@ namespace Genesis
                 int color=t<.46f ? Blend(start,center,t/.46f) : Blend(center,end,(t-.46f)/.54f);
                 Ring(pos,.004f+w*bulge,.004f+h*bulge*(1.14f-.33f*t),color,Blend(color,end,.26f));
             }
-            Sweep(wide,innerEar==0 ? (high?14:5) : (high?32:8),default,false,innerEar);
+            Sweep(wide,innerEar==0 ? (high?14:5) : (high?32:8),default,false,innerEar,6);
         }
 
         void Limb(Pose p, int i, int legs)
@@ -237,9 +246,9 @@ namespace Genesis
             Ring(knee+shin*.67f,.09f*m,.085f*m,shade);
             Ring(ankle,.101f*m,.098f*m,dark);
             Ring(foot+padUp*(.067f*scale),.098f*m,.104f*m,dark);
-            Sweep(forward,high?18:6);
+            Sweep(forward,high?18:6,surface:4);
             V pad=foot+(padUp*.106f+toeDir*.037f)*scale;
-            geo.Oval(pad,lateral*(.157f*m*scale),padUp*(.106f*scale),toeDir*(.21f*m*scale),dark,high?14:7,high?8:4);
+            geo.Oval(pad,lateral*(.157f*m*scale),padUp*(.106f*scale),toeDir*(.21f*m*scale),shade,high?14:7,high?8:4,surface:10);
             if (high)
             {
                 for (int toe=-1;toe<=1;toe++)
@@ -251,7 +260,7 @@ namespace Genesis
                     Ring(c+dir*(.05f*scale),.044f*m,.047f,Honey);
                     Ring(c+(dir*.096f-padUp*.015f)*scale,.027f*m,.026f,Cream);
                     Ring(c+(dir*.14f-padUp*.058f)*scale,.004f,.003f,Pearl);
-                    Sweep(lateral,8);
+                    Sweep(lateral,8,surface:6);
                 }
             }
         }
@@ -269,7 +278,7 @@ namespace Genesis
                 int pigment=i<9?body:Blend(body,dark,(i-8)*.16f);
                 Ring(head+y*SkullY[i]+z*SkullZ[i],SkullW[i],SkullH[i],pigment,shade,i<6?dark:0x661123);
             }
-            Sweep(sideAxis,high?32:12,nose,true);
+            Sweep(sideAxis,high?32:12,nose,true,surface:5);
 
             // The jaw, tongue and lower teeth rotate together about the skull hinge.
             float gape=.04f+.48f*p.jaw;
@@ -285,7 +294,7 @@ namespace Genesis
             Ring(hinge+bite*.667f-chin*.091f,.189f,.071f,dark,Coral,Cream);
             Ring(hinge+bite*.728f-chin*.072f,.135f,.055f,dark);
             Ring(hinge+bite*.744f-chin*.071f,.043f,.022f,dark);
-            Sweep(sideAxis,high?24:8,bite.Unit);
+            Sweep(sideAxis,high?24:8,bite.Unit,surface:11);
             if (high)
                 geo.Oval(hinge+bite*.43f-chin*.027f,x*.159f,chin*.044f,bite*.269f,0x97263b,14,7);
 
@@ -313,7 +322,7 @@ namespace Genesis
                 Ring(horn+y*.498f-z*.525f+cheek*.218f,.05f,.05f,Cream);
                 Ring(horn+y*.594f-z*.615f+cheek*.221f,.026f,.026f,Pearl);
                 Ring(horn+y*.729f-z*.672f+cheek*.201f,.005f,.005f,Pearl);
-                Sweep(sideAxis,high?16:6);
+                Sweep(sideAxis,high?16:6,surface:6);
 
                 V eye=head+cheek*.391f+y*.061f+z*.219f;
                 V normal=(outward*.765f+nose*.64f+crown*.074f).Unit;
@@ -392,7 +401,7 @@ namespace Genesis
             Ring(center+outAxis*(depth*.8f),.066f,.054f*open,0xffbb29);
             Ring(center+outAxis*(depth*.95f),.024f,.052f*open,0xffe26b);
             Ring(center+outAxis*depth,.014f,.054f*open,Ink);
-            Sweep(x,high?24:10,normal);
+            Sweep(x,high?24:10,normal,surface:7);
             if (high)
                 geo.Oval(center+outAxis*depth+y*(.026f*open*scale)-x*(.027f*scale),
                     x*(.011f*open*scale),y*(.011f*open*scale),outAxis*(.008f*open),Pearl,9,5);

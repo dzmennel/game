@@ -1,3 +1,4 @@
+import {hide} from './hide'
 import * as T from 'three'
 
 // The deep-water backdrop is sampled in world space, with slower parallax at depth.
@@ -140,6 +141,7 @@ export function createOceanView(renderer){
   scene.add(key,rim,new T.HemisphereLight(0xa2d7ee,0x974251,1.25))
   const material=new T.MeshPhongMaterial({vertexColors:true,specular:0x676c78,shininess:51})
   material.onBeforeCompile=shader=>{
+    hide(shader)
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
       float edge=pow(1.-clamp(normal.z,0.,1.),3.);
       outgoingLight+=smoothstep(.48,.97,diffuseColor.g)*diffuseColor.rgb*.61;
@@ -166,9 +168,13 @@ export function createOceanView(renderer){
     obj.castShadow=obj.receiveShadow=false
     scene.add(obj)
   }
+  let zoom=1
+  function zoomBy(delta){
+    zoom=T.MathUtils.clamp(zoom*Math.exp(delta*.001),.52,1.3)
+  }
   function measure(title){
     const ratio=innerWidth/innerHeight
-    const h=title?Math.max(5.1,(innerWidth<700&&innerHeight>570?6.7:10.65)/ratio):Math.max(14.5,12/ratio)
+    const h=title?Math.max(5.1,(innerWidth<700&&innerHeight>570?6.7:10.65)/ratio):zoom*Math.max(14.5,12/ratio)
     return [h*ratio,h]
   }
   function render(title,time){
@@ -263,5 +269,5 @@ export function createOceanView(renderer){
     dust.upload()
     renderer.render(scene,camera)
   }
-  return {add,data,material,render,halfWidth:()=>measure(false)[0]/2}
+  return {add,data,material,render,zoomBy,halfWidth:()=>measure(false)[0]/2}
 }

@@ -31,7 +31,7 @@ namespace Genesis
         public static void Run()
         {
             var env=new Habitat();
-            foreach(int seed in new[]{175, -9876543, int.MaxValue})
+            foreach(int seed in new[]{7319, 175, -9876543, int.MaxValue})
             {
                 var w=World.Create(seed);
                 int before=w.rng;
@@ -40,11 +40,22 @@ namespace Genesis
                 Check(env.ground,w);
                 Check(env.flora,null);
                 int n=env.flora.count;
+                if(n>165000 || env.flora.indexCount>480000) throw new Exception("Forest mesh budget exceeded");
+                bool tall=false;
+                for(int i=0;i<n;i++)
+                {
+                    float x=env.flora.vertices[3*i],z=env.flora.vertices[3*i+2];
+                    float height=env.flora.vertices[3*i+1]-w.Height(x,z);
+                    if(height>5) tall=true;
+                    if(x*x+z*z<9 && height>1) throw new Exception("Opening clearing obstructed");
+                }
+                if(!tall) throw new Exception("Forest canopy missing");
                 float[] positions=(float[])env.flora.vertices.Clone();
+                float[] colors=(float[])env.flora.colors.Clone();
                 env.Build(w);
                 if(n!=env.flora.count) throw new Exception("Scenery accumulated on reload");
                 for(int i=0;i<n*3;i++)
-                    if(positions[i]!=env.flora.vertices[i]) throw new Exception("Scenery changed after reload");
+                    if(positions[i]!=env.flora.vertices[i] || colors[i]!=env.flora.colors[i]) throw new Exception("Scenery changed after reload");
             }
         }
     }

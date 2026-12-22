@@ -8,6 +8,21 @@ namespace Genesis
     public sealed class Geometry
     {
         public float[] vertices = new float[3072], colors = new float[3072];
+        // Rest-pose coordinates for skin shading. Circular coordinates avoid
+        // interpolating across a cylindrical UV seam when a joint turns.
+        public float[] skin;
+        public Geometry(bool textured=false)
+        {
+            skin=textured ? new float[4096] : Array.Empty<float>();
+        }
+        public void Mark(float station,float cosine,float sine,int kind)
+        {
+            int k=(count-1)*4;
+            skin[k]=station;
+            skin[k+1]=cosine;
+            skin[k+2]=sine;
+            skin[k+3]=kind;
+        }
         public int[] indices = new int[6144];
         public int count, indexCount;
         public void Clear() { count = indexCount = 0; }
@@ -18,9 +33,15 @@ namespace Genesis
             {
                 Array.Resize(ref vertices,i*2);
                 Array.Resize(ref colors,i*2);
+                if (skin.Length!=0) Array.Resize(ref skin,skin.Length*2);
             }
             vertices[i]=p.x; vertices[i+1]=p.y; vertices[i+2]=p.z;
             colors[i]=(rgb>>16&255)/255f; colors[i+1]=(rgb>>8&255)/255f; colors[i+2]=(rgb&255)/255f;
+            if (skin.Length!=0)
+            {
+                int k=count*4;
+                skin[k]=skin[k+1]=skin[k+2]=skin[k+3]=0;
+            }
             return count++;
         }
         public void Tri(int a,int b,int c)
@@ -29,9 +50,10 @@ namespace Genesis
             indices[indexCount++]=a; indices[indexCount++]=b; indices[indexCount++]=c;
         }
         public void Quad(int a,int b,int c,int d){ Tri(a,b,c); Tri(a,c,d); }
-        public void Oval(V center,V axisX,V axisY,V axisZ,int rgb,int slices=12,int rings=8)
+        public void Oval(V center,V axisX,V axisY,V axisZ,int rgb,int slices=12,int rings=8,int surface=0)
         {
             int bottom=Add(center-axisY,rgb);
+            if(surface!=0) Mark(0,0,0,surface);
             for(int j=1;j<rings;j++)
             {
                 double phi=Math.PI*(j/(double)rings-.5);
@@ -40,7 +62,9 @@ namespace Genesis
                 for(int i=0;i<slices;i++)
                 {
                     double t=i*2*Math.PI/slices;
-                    Add(row+(axisX*(float)Math.Cos(t)+axisZ*(float)Math.Sin(t))*r,rgb);
+                    float x=(float)Math.Cos(t), z=(float)Math.Sin(t);
+                    Add(row+(axisX*x+axisZ*z)*r,rgb);
+                    if(surface!=0) Mark((float)j/rings,x,z,surface);
                 }
                 for(int i=0;i<slices;i++)
                 {
@@ -50,6 +74,7 @@ namespace Genesis
                 }
             }
             int top=Add(center+axisY,rgb);
+            if(surface!=0) Mark(1,0,0,surface);
             for(int i=0;i<slices;i++) Tri(top,top-slices+(i+1)%slices,top-slices+i);
         }
         public void Tube(V[] centers,float[] radii,int rgb,int sides=10)

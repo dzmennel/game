@@ -1,12 +1,12 @@
 {
  "name": "genesis",
- "version": "1.3.0",
+ "version": "1.4.0",
  "private": true,
  "type": "module",
  "scripts": {
   "build": "node build.mjs && vite build && node offline.mjs",
   "dev": "node build.mjs && vite",
-  "test": "node smoke.mjs && node ocean.mjs"
+  "test": "node smoke.mjs && node ocean.mjs && node render.mjs"
  },
  "dependencies": {
   "three": "0.180.0",

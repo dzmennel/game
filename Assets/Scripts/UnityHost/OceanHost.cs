@@ -11,6 +11,7 @@ namespace Genesis
         Stage stage;
         GameObject labRoot, oceanRoot;
         Ocean ocean, automatic, manual;
+        float oceanZoom=1;
         string oceanSeed="7319";
         int mode=1;
         float waveTime, oceanAccumulator, oceanSaveAt;
@@ -164,7 +165,7 @@ namespace Genesis
                 }
                 if(!ocean.dead && (ocean.choice || Time.unscaledTime>=oceanSaveAt)) SaveOcean(false);
             }
-            lens.orthographicSize=titleScreen?3:7.25f;
+            lens.orthographicSize=titleScreen?3:Mathf.Max(7.25f,6/lens.aspect)*oceanZoom;
             hero.DisplayPose(waveTime);
             hero.x=.82f*lens.aspect;
             hero.radius=Mathf.Min(1.09f,.56f*lens.aspect);
@@ -179,7 +180,7 @@ namespace Genesis
             for(int i=0;i<bacteria.Length;i++)
             {
                 Cell a=i==0?owner:i<count?ocean.cells[i]:null;
-                bool visible=a!=null && a.cooldown<=0 && Mathf.Abs(a.x-owner.x)<range && Mathf.Abs(a.y-owner.y)<14;
+                bool visible=a!=null && a.cooldown<=0 && Mathf.Abs(a.x-owner.x)<range && Mathf.Abs(a.y-owner.y)<lens.orthographicSize+5;
                 bacteria[i].renderer.enabled=visible;
                 if(!visible) continue;
                 cellBuilder.Build(a,titleScreen?natural:ocean.traits,i==0);

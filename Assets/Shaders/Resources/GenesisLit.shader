@@ -9,11 +9,13 @@ Shader "Genesis/Field"
             Tags { "LightMode"="UniversalForwardOnly" }
             Cull Off
             HLSLPROGRAM
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "../Hide.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float _Water;
             CBUFFER_END
@@ -24,6 +26,7 @@ Shader "Genesis/Field"
                 float3 pos : POSITION;
                 float3 normal : NORMAL;
                 half4 color : COLOR;
+                float4 markings : TEXCOORD0;
             };
             struct Varying
             {
@@ -31,6 +34,7 @@ Shader "Genesis/Field"
                 float3 world : TEXCOORD0;
                 half3 normal : TEXCOORD1;
                 half3 color : TEXCOORD2;
+                float4 markings : TEXCOORD3;
             };
             Varying Vert(Vertex v)
             {
@@ -39,18 +43,29 @@ Shader "Genesis/Field"
                 o.clip=TransformWorldToHClip(o.world);
                 o.normal=TransformObjectToWorldNormal(v.normal);
                 o.color=v.color.rgb;
+                o.markings=v.markings;
                 return o;
             }
             half4 Frag(Varying i) : SV_Target
             {
-                half3 n=SafeNormalize(i.normal);
+                float3 n=SafeNormalize(i.normal);
+                float3 pigment=i.color;
+                float gloss=1.0;
+                bool skin=i.markings.w>.5;
+                if(skin) shadeHide(i.markings,i.world,n,pigment,gloss);
                 half3 view=GetWorldSpaceNormalizeViewDir(i.world);
                 float4 shadowCoord=TransformWorldToShadowCoord(i.world);
                 Light source=GetMainLight(shadowCoord);
                 half light=saturate(dot(n,source.direction))*source.shadowAttenuation;
                 half3 ambient=lerp(half3(.12,.17,.32),half3(.49,.53,.55),_GenesisDay);
                 half rim=pow(1-saturate(dot(view,n)),4)*saturate(n.y+.55);
-                half3 color=i.color*(ambient + source.color*.72*light);
+                half3 color=pigment*(ambient + source.color*.72*light);
+                if(skin)
+                {
+                    half highlight=pow(saturate(dot(n,SafeNormalize(source.direction+view))),28);
+                    color+=highlight*gloss*.34*source.color*source.shadowAttenuation;
+                    color+=rim*half3(.09,.17,.22)+pigment*.14;
+                }
                 color+=rim*.12*_GenesisDay;
                 if (_Water>.5)
                 {

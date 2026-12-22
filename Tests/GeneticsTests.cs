@@ -1,5 +1,6 @@
 using System;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Genesis
 {
@@ -16,6 +17,7 @@ namespace Genesis
         {
             PreviewAndCommit();
             Inheritance();
+            Markings();
             LongLineage();
         }
 
@@ -78,6 +80,56 @@ namespace Genesis
                 Check(w.PreviewChild(2, 0).color == 2, "direct colour override");
             }
             Check(dominant > 0 && recessive > 0 && dominant + recessive == 64, "allele transmission");
+        }
+
+        static void Markings()
+        {
+            var w = World.Create(-7);
+            int seen = 0;
+            for (int i = 1; i < w.animals.Length; i++)
+                seen |= 1 << w.animals[i].gene.pattern;
+            Check(seen == 7, "missing wild markings");
+
+            var player = w.animals[0].gene;
+            var twin = World.Create(w.seed);
+            seen = 0;
+            for (int i = 0; i < 128; i++)
+            {
+                w.Mutate();
+                twin.Mutate();
+                Check(player.pattern == twin.animals[0].gene.pattern, "nonrepeatable markings");
+                seen |= 1 << player.pattern;
+            }
+            Check(seen == 7, "mutation omitted a marking");
+            player.pattern = 1;
+            for (int i = 1; i < w.animals.Length; i++) w.animals[i].gene.pattern = 2;
+            seen = 0;
+            for (int i = 1; i < w.animals.Length; i++)
+                for (int variant = 0; variant < 3; variant++)
+                    seen |= 1 << w.PreviewChild(i, variant).pattern;
+            Check(seen == 6, "markings should come from either parent");
+
+            var chosen = w.PreviewChild(1, 0).pattern;
+            w.Succeed(1, 0);
+            var history = w.lineage[0];
+            Check(history.parent.pattern == 1 && history.mate.pattern == 2 &&
+                  history.child.pattern == chosen && w.animals[0].gene.pattern == chosen,
+                  "lost markings on succession");
+            var snapshot = Snapshot.Capture(w, "Pattern test");
+            var copy = JsonSerializer.Deserialize<Snapshot>(Encode(snapshot), Json);
+            Check(copy.Valid() && copy.world.lineage[0].child.pattern == chosen, "marking round trip");
+            var old = JsonNode.Parse(Encode(snapshot));
+            foreach (var animal in old["world"]["animals"].AsArray())
+                animal["gene"].AsObject().Remove("pattern");
+            foreach (var member in new[] { "parent", "mate", "child" })
+                old["world"]["lineage"][0][member].AsObject().Remove("pattern");
+            var legacy = old.Deserialize<Snapshot>(Json);
+            Check(legacy.Valid() && legacy.world.animals[0].gene.pattern == 0 &&
+                  legacy.world.lineage[0].child.pattern == 0, "legacy markings should default to stripes");
+            history.parent.pattern = -1;
+            Check(!w.ValidLineage(), "invalid ancestor markings");
+            w.animals[0].gene.pattern = 3;
+            Check(!w.Valid(), "invalid player markings");
         }
 
         static void LongLineage()

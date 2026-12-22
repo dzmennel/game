@@ -15,8 +15,10 @@ function notify(s){
 }
 const traits={size:'Size',length:'Body length',height:'Leg length',tail:'Tail length'}
 const colors=['397d78','44638b','805581','a5443c','c17b35','687d43']
+const patterns=['Stripes','Spots','Marble']
 const names=['Deep jade','Slate blue','Hemlock violet','Blood red','Amber','Moss']
 $('#traits').innerHTML=Object.entries(traits).map(([id,t])=>`<label><div class="row"><span>${t}</span><output></output></div><input id="${id}" type="range" min="70" max="135"></label>`).join('')
+$('#patterns').innerHTML=patterns.map(name=>`<button>${name}</button>`).join('')
 $('#colors').innerHTML=colors.map((c,i)=>`<button style="--swatch:#${c}" title="${names[i]}" aria-label="${names[i]}"><i data-lucide="check"></i></button>`).join('')
 icons()
 async function init(){
@@ -26,7 +28,7 @@ async function init(){
   let last=performance.now(),sample=last,frames=0,fps=0,lastFood=-1
   const past=[],future=[],keys=new Set()
   const snap=()=>Lab.Save(title)
-  const family=createLineage({Lab,view,portrait,snap,icons,colors,names,confirmChild(partner,variant){
+  const family=createLineage({Lab,view,portrait,snap,icons,colors,names,patterns,confirmChild(partner,variant){
     Lab.Succeed(partner,variant)
     past.length=future.length=0
     switchMode('editor')
@@ -61,6 +63,10 @@ async function init(){
     $('#undo').disabled=!past.length
     $('#redo').disabled=!future.length
     all('#legs button').forEach(b=>b.classList.toggle('active',Number(b.textContent)===gene.legs))
+    all('#patterns button').forEach((b,i)=>{
+      b.classList.toggle('active',i===gene.pattern)
+      b.setAttribute('aria-pressed',i===gene.pattern)
+    })
     all('#colors button').forEach((b,i)=>b.classList.toggle('active',i===gene.color))
     for(const id in traits){
       const el=$('#'+id)
@@ -86,6 +92,7 @@ async function init(){
   $('#undo').onclick=()=>history(past,future)
   $('#redo').onclick=()=>history(future,past)
   $('#mutate').onclick=()=>edit('mutate')
+  all('#patterns button').forEach((b,pattern)=>b.onclick=()=>edit({pattern}))
   all('#colors button').forEach((b,color)=>b.onclick=()=>edit({color}))
   all('#legs button').forEach(b=>b.onclick=()=>edit({legs:Number(b.textContent)}))
   for(const id in traits){
@@ -217,7 +224,7 @@ async function init(){
         <div class="row import-card"><canvas></canvas><div><strong></strong>
           <p>Generation ${saved.world.generation} · ${design.legs} legs</p>
           Seed ${saved.world.seed}</div></div>
-        <p>Apply just the body and color, or replace your entire world including its lineage.</p>
+        <p>Apply the build, color and markings, or replace your entire world including its lineage.</p>
         <div class="row"><button id="apply">Creature only</button>
         <button id="replace" class="mint">Entire world</button></div>
         <button id="back">Cancel</button>`)

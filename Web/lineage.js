@@ -1,5 +1,5 @@
 // The world stays frozen during comparison. Only Succeed changes the lineage.
-export function createLineage({Lab,view,portrait,snap,icons,colors,names,confirmChild}){
+export function createLineage({Lab,view,portrait,snap,icons,colors,names,patterns,confirmChild}){
   const $=s=>document.querySelector(s)
   const panel=$('#lineage'), comparison=$('#compare')
   const mates=['','Nori','Iris','Kora','Sol','Milo','Aster','Vega']
@@ -13,12 +13,17 @@ export function createLineage({Lab,view,portrait,snap,icons,colors,names,confirm
     })
   }
   function attributes(hidden){
-    const fields=[['legs','Legs'],['size','Size'],['length','Length'],['height','Leg length'],['tail','Tail']]
+    const fields=[['legs','Legs'],['size','Size'],['length','Length'],['height','Leg length'],['tail','Tail'],['pattern','Markings']]
+    const value=(g,field)=>{
+      if(field==='pattern')return patterns[g.pattern]
+      if(field==='legs')return g.legs
+      return Math.round(100*g[field])+'%'
+    }
     const members=['Parent',mates[partner],'Child']
     comparison.innerHTML=members.map((name,i)=>`<button data-compare="${i}">${dot(models[i].color)}${name}</button>`).join('')
     $('#details').innerHTML=`<table>
       <thead><tr><th>Trait</th>${members.map((v,i)=>`<th data-compare="${i}">${v}</th>`).join('')}</tr></thead>
-      <tbody>${fields.map(([field,t])=>`<tr><td>${t}</td>${models.map((g,i)=>`<td data-compare="${i}">${field==='legs'?g[field]:Math.round(100*g[field])+'%'}</td>`).join('')}</tr>`).join('')}</tbody>
+      <tbody>${fields.map(([field,t])=>`<tr><td>${t}</td>${models.map((g,i)=>`<td data-compare="${i}">${value(g,field)}</td>`).join('')}</tr>`).join('')}</tbody>
       </table>
       <div class="genes">Offspring color
         <div class="row"><span>${dot(models[2].color)}${names[models[2].color]}</span><span>${dot(hidden)}${names[hidden]} · carried</span></div>

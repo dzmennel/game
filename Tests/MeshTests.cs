@@ -84,6 +84,25 @@ namespace Genesis
             }
             if (changed<g.count/2) throw new Exception("Color edit did not reach skin");
             Articulation(mesh, a, rig.pose);
+            for (int pattern=0;pattern<3;pattern++)
+            {
+                a.gene.pattern=pattern;
+                mesh.Build(a,rig.pose,true);
+                var markings=g.skin.AsSpan(0,4*g.count).ToArray();
+                var surfaces=new HashSet<float>();
+                for(int i=3;i<markings.Length;i+=4) surfaces.Add(markings[i]);
+                int offset=pattern*16;
+                if (!surfaces.IsSupersetOf(new float[]{pattern+1,4+offset,5+offset,6,7,10,11+offset}))
+                    throw new Exception("Missing land material");
+                for(int step=0;step<40;step++)
+                {
+                    world.Step(1f/60,1,step<20?1:-1,true);
+                    rig.Step(a,world,1f/60);
+                    mesh.Build(a,rig.pose,true);
+                    if(!g.skin.AsSpan(0,4*g.count).SequenceEqual(markings))
+                        throw new Exception("Skin slipped during locomotion");
+                }
+            }
         }
 
         static void Articulation(BioMesh mesh, Animal a, Pose p)
@@ -94,6 +113,7 @@ namespace Genesis
             p.toePitch[0]=0;
             mesh.Build(a,p,true);
             var triangles=g.indices.AsSpan(0,g.indexCount).ToArray();
+            var markings=g.skin.AsSpan(0,4*g.count).ToArray();
             var rest=new V[g.count];
             for (int i=0;i<g.count;i++) rest[i]=Vertex(g,i);
             p.jaw=1;
@@ -102,6 +122,8 @@ namespace Genesis
             VerifyMesh(g,a,true);
             if (rest.Length!=g.count || !g.indices.AsSpan(0,g.indexCount).SequenceEqual(triangles))
                 throw new Exception("Animation changed creature topology");
+            if (!g.skin.AsSpan(0,4*g.count).SequenceEqual(markings))
+                throw new Exception("Jaw or toe marks slipped");
             int lowered=0, flexed=0;
             for (int i=0;i<g.count;i++)
             {

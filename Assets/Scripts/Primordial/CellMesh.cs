@@ -9,7 +9,7 @@ namespace Genesis
     /// </summary>
     public sealed class CellMesh
     {
-        public readonly Geometry geo=new Geometry();
+        public readonly Geometry geo=new Geometry(true);
         const int Ink=0x080910, Teal=0x215863, Sea=0x132331, Ice=0x72fff4, Pearl=0xfde5b7;
         const int Coral=0xa81328, Papaya=0xdc6144, Gold=0xffad31, Lime=0xc9ff6a;
         static readonly V X=new V(1,0,0), Y=new V(0,1,0), Z=new V(0,0,1);
@@ -133,6 +133,7 @@ namespace Genesis
                         rgb=Mix(rgb,Pearl,.47f*stripe+.31f*c*c);
                     }
                     geo.Add(path[i]+u*(widths[i]*c)+v*(depths[i]*s),rgb);
+                    if(vein || rows==6)geo.Mark((float)i/(rows-1),c,s,vein?9:6);
                 }
                 FinishRing(first,i,sides);
             }
@@ -156,7 +157,7 @@ namespace Genesis
             {
                 for(int i=5;i<=9;i+=2)
                 {
-                    V tangent=(path[i+1]-path[i-1]).Unit;
+                    V tangent=(path[Math.Min(i+1,n-1)]-path[i-1]).Unit;
                     V across=V.Cross(Z,tangent).Unit;
                     V surface=V.Cross(tangent,across);
                     V spot=path[i]+surface*(depths[i]*.86f)+across*(widths[i]*.46f);
@@ -210,6 +211,7 @@ namespace Genesis
                     color=Mix(color,0x501525,(-y-.44f)*.8f);
                     color=Mix(color,0x68d5cb,Math.Max(0,y-.92f)*4);
                     geo.Add(center+new V(0,r*y,r*z*.92f),color);
+                    geo.Mark(x,z,y,8);
                 }
                 FinishRing(first,i,sides);
             }
@@ -335,6 +337,7 @@ namespace Genesis
                         if(j%3==0) rgb=Mix(rgb,Pearl,.19f);
                     }
                     geo.Add(c+u*(radius*x*r*(angry&&i>=6?.28f:1))+v*(radius*y*height)+n*(depth*height),rgb);
+                    geo.Mark(i/8f,x,y,7);
                 }
                 FinishRing(first,i,sides);
             }

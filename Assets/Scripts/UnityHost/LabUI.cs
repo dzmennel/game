@@ -269,6 +269,8 @@ namespace Genesis
             GUI.matrix=old;
         }
 
+        static readonly string[] Markings = { "Stripes", "Spots", "Marble" };
+
         void EditorPanel()
         {
             var g=world.animals[0].gene;
@@ -282,18 +284,21 @@ namespace Genesis
                 Box(x+4,133,34,32,Shade(Palette.Colors[i]),16);
                 if(GUI.Button(r,GUIContent.none,GUIStyle.none)) g.color=i;
             }
-            Section(184,"LEG COUNT");
+            Section(179,"MARKINGS");
+            for(int i=0;i<Markings.Length;i++)
+                if(Button(20+100*i,206,94,34,Markings[i],g.pattern==i)) g.pattern=i;
+            Section(249,"LEG COUNT");
             for(int i=0;i<4;i++)
             {
                 int count=2+2*i;
-                if(Button(20+75*i,214,69,38,count.ToString(),g.legs==count)) g.legs=count;
+                if(Button(20+75*i,276,69,34,count.ToString(),g.legs==count)) g.legs=count;
             }
-            g.size=Slider(275,"Size",g.size);
-            g.length=Slider(333,"Body length",g.length);
-            g.height=Slider(391,"Leg length",g.height);
-            g.tail=Slider(449,"Tail length",g.tail);
-            if(Button(20,518,294,44,"Random mutation",true)) world.Mutate();
-            if(Button(20,572,294,36,"Reset form")) world.animals[0].gene=new Gene();
+            g.size=Slider(319,"Size",g.size);
+            g.length=Slider(374,"Body length",g.length);
+            g.height=Slider(429,"Leg length",g.height);
+            g.tail=Slider(484,"Tail length",g.tail);
+            if(Button(20,556,174,44,"Random mutation",true)) world.Mutate();
+            if(Button(204,556,110,44,"Reset form")) world.animals[0].gene=new Gene();
         }
 
         void WorldPanel()
@@ -327,7 +332,7 @@ namespace Genesis
             Box(20,y,294,36,Tile);
             Box(32,y+10,16,16,Shade(Palette.Colors[g.color]),8);
             Text(58,y,100,36,titleText,14,White,true);
-            Text(149,y,154,36,g.legs+" legs    "+g.size.ToString("P0"),14,Muted,false,TextAnchor.MiddleRight);
+            Text(127,y,176,36,Markings[g.pattern]+"   "+g.legs+" legs   "+g.size.ToString("P0"),13,Muted,false,TextAnchor.MiddleRight);
         }
 
         void LineagePanel()

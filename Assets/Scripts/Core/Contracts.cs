@@ -17,10 +17,10 @@ namespace Genesis
     }
     [Serializable] public class Gene
     {
-        public int legs=4,color;
+        public int legs=4,color,pattern; // 0 stripes, 1 spots, 2 marble
         public float size=1,length=1,height=1,tail=1;
         public bool Valid() =>
-            legs >= 2 && legs <= 8 && legs % 2 == 0 && color >= 0 && color < 6 &&
+            legs >= 2 && legs <= 8 && legs % 2 == 0 && color >= 0 && color < 6 && pattern >= 0 && pattern < 3 &&
             size >= .7f && size <= 1.35f && height >= .7f && height <= 1.35f &&
             length >= .7f && length <= 1.35f && tail >= .7f && tail <= 1.35f;
     }

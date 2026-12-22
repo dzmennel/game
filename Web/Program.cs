@@ -25,13 +25,14 @@ public static partial class Lab
     public static void Main() {}
 
     [JSImport("mesh","renderer")]
-    static partial void Push(int id,[JSMarshalAs<JSType.MemoryView>] Span<byte> xyz,[JSMarshalAs<JSType.MemoryView>] Span<byte> colors,[JSMarshalAs<JSType.MemoryView>] Span<byte> indices);
+    static partial void Push(int id,[JSMarshalAs<JSType.MemoryView>] Span<byte> xyz,[JSMarshalAs<JSType.MemoryView>] Span<byte> colors,[JSMarshalAs<JSType.MemoryView>] Span<byte> indices,[JSMarshalAs<JSType.MemoryView>] Span<byte> skin);
     [JSImport("state","renderer")]
     static partial void PushState([JSMarshalAs<JSType.MemoryView>] Span<byte> frame);
     static void Draw(int id,Geometry g) => Push(id,
         MemoryMarshal.AsBytes(g.vertices.AsSpan(0,g.count*3)),
         MemoryMarshal.AsBytes(g.colors.AsSpan(0,g.count*3)),
-        MemoryMarshal.AsBytes(g.indices.AsSpan(0,g.indexCount)));
+        MemoryMarshal.AsBytes(g.indices.AsSpan(0,g.indexCount)),
+        MemoryMarshal.AsBytes(g.skin.AsSpan(0,g.skin.Length==0?0:g.count*4)));
 
     [JSExport] public static string Save(string title)
     {

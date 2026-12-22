@@ -62,10 +62,10 @@ namespace Genesis
                 float haze=Clamp((x*x+z*z)/1300);
                 float pattern = .5f+.19f*Sin(1.7f*x+Sin(z*2))*Cos(z*1.5f)
                     + .22f*Cos(x*.8f+Sin(.62f*z)) + .18f*Sin(z*.39f+x*.3f)+.18f*(Rand()-.5f);
-                int shade=Mix(0x61aa76,0xc4dc69,pattern);
-                shade=Mix(shade,0x3b9f82,haze*.68f);
+                int shade=Mix(0x285254,0x98a464,pattern);
+                shade=Mix(shade,0x266c6d,haze*.68f);
                 float bank=Math.Abs(x-World.Stream(z));
-                int sand=Mix(0x388991,0xe4ce89,v.y*2+.94f);
+                int sand=Mix(0x174455,0xb19b76,v.y*2+.94f);
                 shade=Mix(sand,shade, (bank-2.18f)*1.65f+Rand()*.27f);
                 int i=ground.Add(v,shade);
                 if (row>-Half && col>-Half) ground.Quad(i-Width-1,i-1,i,i-Width);
@@ -76,20 +76,20 @@ namespace Genesis
         {
             // Offset peaks break the radial silhouette. Each horizontal loop is
             // welded all the way round and shares normals with the next slope.
-            const int Steps=224;
+            const int Steps=468;
             int first=ground.count;
             float phase=Rand()*Tau;
             for(int i=0;i<Steps;i++)
             {
                 float a=i*Tau/Steps;
-                float peak=7+8*Cos(7*a+phase)*Cos(7*a+phase)+4*Cos(31*a+phase)+Rand()*2;
+                float peak=6+7*Cos(7*a+phase)*Cos(7*a+phase)+2.8f*Cos(21*a+phase)+1.4f*Cos(42*a)+Rand()*1.8f;
                 var dir=Radial(a);
-                ground.Add(dir*50-Up*2,0x407d86);
-                ground.Add(dir*(54+Rand()*4)+Up*(2+Rand()*2),0x3f869b);
-                ground.Add(dir*(60+Rand()*4)+Up*(peak*.67f),0x6386ac);
-                int summit=Mix(0x8497be,0xe7f8ff,(peak-11)/4);
+                ground.Add(dir*50-Up*2,0x152732);
+                ground.Add(dir*(54+Rand()*4)+Up*(2+Rand()*2),0x243b53);
+                ground.Add(dir*(60+Rand()*4)+Up*(peak*.67f),0x3a5369);
+                int summit=Mix(0x354655,0xc7d7e2,(peak-10+Rand()*2)/3);
                 ground.Add(dir*(65+Rand()*4)+Up*(peak*.88f),summit);
-                ground.Add(dir*(67+Rand()*5)+Up*peak,0xbadbea);
+                ground.Add(dir*(67+Rand()*5)+Up*peak,Mix(0x627889,0xffe6d3,(peak-8)/4));
             }
             for(int i=0;i<Steps;i++)
             for(int j=0;j<4;j++)
@@ -122,76 +122,126 @@ namespace Genesis
         {
             var u=Radial(Tau*Rand());
             Shade(p, r*1.6f+.25f, .37f);
-            int tint=Mix(0x59707e,0xb8bdab,Rand());
+            int tint=Mix(0x283344,0x8c8584,Rand());
             flora.Oval(p,u*r,Up*r*(.46f+.32f*Rand()),V.Cross(u,Up)*r*.77f,tint,7,4);
         }
 
-        void Crown(V p,float r,int c)
-        {
-            var u=Radial(Tau*Rand());
-            flora.Oval(p,u*r,Up*(r*(.52f+.19f*Rand())),V.Cross(u,Up)*r*.88f,c,8,5);
-        }
-
+        // Layered crowns made of drooping, notched boughs. Each tier rotates
+        // independently. Lower boughs die back to expose the bent trunk.
         void Tree(V p,float h)
         {
             var side=Radial(Rand()*Tau);
-            Shade(p,h*.58f,.33f);
-            Shade(p,h*.21f,.5f);
-            var elbow=p+(Up*.32f+side*.045f)*h;
-            var fork=p+(Up*.54f-side*.023f)*h;
-            var top=p+(Up*.82f+side*.05f)*h;
-            flora.Tube(new[]{p-Up*.35f,elbow,fork,top},
-                new[]{.066f*h,.036f*h,.028f*h,.013f*h},0x695055,6);
-            bool gold=Rand()<.14f;
-            int dark=gold?0xc96b48:0x176868;
-            int sun=gold?0xffcb62:0x87c960;
-            Crown(top,.31f*h,Mix(dark,sun,.42f));
-            for(int i=0;i<5;i++)
+            Shade(p,h*.47f,.46f);
+            Shade(p,h*.13f,.64f);
+            var elbow=p+(Up*.29f+side*.029f)*h;
+            var fork=p+(Up*.56f-side*.012f)*h;
+            var top=p+(Up*.92f+side*.015f)*h;
+            flora.Tube(new[]{p-Up*.3f,elbow,fork,top},
+                new[]{.045f*h,.024f*h,.016f*h,.004f*h},0x594449,6);
+            bool amber=Rand()<.15f;
+            int shade=amber?0x672c36:0x102c38;
+            int light=amber?0xf08d4b:Mix(0x578452,0x52aea0,Rand());
+            float width=.145f+Rand()*.095f;
+            float phase=Rand()*Tau;
+            int layers=h>4?8:5;
+            for(int i=0;i<layers;i++)
             {
-                var dir=Radial(i*2.4f+Rand()*.3f);
-                var join=elbow+(fork-elbow)*(.21f+i*.18f);
-                var tip=p+(dir*(.22f+Rand()*.12f)+Up*(.57f+.067f*i))*h;
-                flora.Tube(new[]{join,join+(tip-join)*.64f-Up*(.035f*h),tip},
-                    new[]{.021f*h,.016f*h,.008f*h},0x735555,5);
-                float r=(.15f+.09f*Rand())*h;
-                Crown(tip,r,Mix(dark,sun,i*.14f));
-                if (i%2==0) Crown(tip+Up*(r*.43f)-dir*(r*.26f),r*.74f,Mix(dark,sun,.33f+i*.12f));
+                float t=i/(layers-1f);
+                V root=elbow+(top-elbow)*t;
+                int apex=flora.Add(root+Up*(h*(.22f-.091f*t)),Mix(shade,light,.61f+.39f*t));
+                int baseId=flora.Add(root-Up*.059f*h,shade);
+                int start=flora.count;
+                int sides=h>4?24:16;
+                phase+=.45f;
+                for(int j=0;j<sides;j++)
+                {
+                    float a=phase+(j+.24f*Sin(j+phase))*Tau/sides;
+                    float reach=(j%2==0?1:.41f)*(.71f+.54f*Rand());
+                    V dir=Radial(a);
+                    V branch=dir*width*(1-.746f*t)*reach;
+                    V tip=root+(branch-Up*(.019f+.059f*Rand()+(j%2==0?.021f:0)))*h;
+                    int tint=Mix(shade,light,(.34f+.4f*t)*(.72f+.47f*Rand()));
+                    flora.Add(root+(branch*.57f+Up*.025f)*h,tint);
+                    flora.Add(tip,Mix(shade,tint,j%2==0?.87f:.18f));
+                }
+                // Short split spurs under the tips break up the lower silhouette.
+                if (h>4 && i<4)
+                {
+                    float a=phase+1.6f;
+                    V axis=Radial(a), cross=V.Cross(axis,Up);
+                    V branch=root+(axis*width*.73f-Up*.063f)*h;
+                    int l=flora.Add(root+cross*.023f*h,shade);
+                    int r=flora.Add(root-cross*.023f*h,shade);
+                    int tip=flora.Add(branch+axis*.035f*h,shade);
+                    int forkTip=flora.Add(branch+(axis*.026f-Up*.069f+cross*.011f)*h,shade);
+                    flora.Tri(l,tip,r);
+                    flora.Tri(r,tip,forkTip);
+                }
+                for(int j=0;j<sides;j++)
+                {
+                    int a=start+2*j, b=start+2*((j+1)%sides);
+                    flora.Tri(apex,b,a);
+                    flora.Quad(a,b,b+1,a+1);
+                    flora.Tri(baseId,a+1,b+1);
+                }
             }
-            Crown(top+Up*(.158f*h),.18f*h,sun);
+        }
+
+        // Tiny conifers form the distant tree line at a fraction of the
+        // near-tree budget. The uneven skirts break up the horizon.
+        void DistantFir(V p,float h)
+        {
+            int tint=Mix(0x183341,0x336565,Rand());
+            for(int k=0;k<3;k++)
+            {
+                int top=flora.Add(p+Up*h*(.53f+.24f*k),Mix(tint,0x719990,.26f*k));
+                for(int j=0;j<8;j++)
+                    flora.Add(p+(Radial(j*Tau/8+k)*(.21f-.052f*k)+Up*(.205f*k+.092f*Rand()))*h,tint);
+                for(int j=0;j<8;j++)
+                    flora.Tri(top,top+1+(j+1)%8,top+1+j);
+            }
         }
 
         void Groves()
         {
-            // Leave a window over the stream, framing it with two copses.
-            Tree(Floor(new V(-15,0,.2f)),5.8f);
-            Tree(Floor(new V(-18,0,1.8f)),4.5f);
-            Tree(Floor(new V(-14,0,-16)),6.3f);
-            Tree(Floor(new V(-16,0,-18)),4.5f);
+            // Frame the stream without competing with the animal's silhouette.
+            Tree(Floor(new V(-15,0,.2f)),7.35f);
+            Tree(Floor(new V(-18,0,1.8f)),5.4f);
+            Tree(Floor(new V(-15,0,-1.7f)),4.36f);
+            Tree(Floor(new V(-14,0,-16)),8.34f);
+            Tree(Floor(new V(-16,0,-18)),5.5f);
+            Tree(Floor(new V(-17,0,-15.7f)),4.1f);
             for (int i=0;i<18;i++)
             {
-                var p=Radial((i+Rand())*Tau/18)*(24+Rand()*24);
-                for (int j=0;j<3;j++)
+                var p=Radial((i+Rand())*Tau/18)*(23+Rand()*14);
+                for (int j=0;j<4;j++)
                 {
                     var loc=Around(p,5);
-                    if(loc.y>.35f) Tree(loc,3.2f+Rand()*4);
+                    if(loc.y>.35f) Tree(loc,2.1f+Rand()*5.4f);
                 }
             }
-            for(int i=0;i<29;i++)
+            for(int i=0;i<470;i++)
+            {
+                float a=(i+Rand())*Tau/470;
+                V p=Floor(Radial(a)*(38+Rand()*14));
+                DistantFir(p,2.8f+Rand()*4.6f+2.6f*Sin(9*a));
+            }
+            for(int i=0;i<30;i++)
             {
                 V pos=Floor(Radial(i*2.4f)*(16+Rand()*26));
-                if(i<12) pos=Around(new V(-14.2f,0,-i*1.7f),1.3f);
+                if(i<11) pos=Around(new V(-14.2f,0,-i*1.7f),1.3f);
                 if(pos.y<.26f) continue;
                 Shade(pos,2.2f,.36f);
-                for(int j=0;j<5;j++)
+                float r=.45f+Rand()*.95f;
+                Pebble(pos,r);
+                for(int j=0;j<3;j++)
                 {
-                    var shrub=Around(pos,1.5f);
-                    int leaf=Mix(0x227758,0x79b54f,Rand());
-                    float r=Rand()*.68f+.36f;
-                    Crown(shrub+Up*r*.12f,r,leaf);
-                    Crown(shrub+Up*r*.49f,r*.59f,Mix(leaf,0xa4d14c,.43f));
+                    var shrub=Around(pos,1.6f);
+                    Fern(shrub,.47f+Rand()*.63f);
+                    Pebble(Around(shrub,.81f),r*.43f);
                 }
             }
-            for (int i=0;i<64;i++)
+            for (int i=0;i<72;i++)
             {
                 var p=Floor(Radial(Tau*Rand())*(6+Rand()*39));
                 if (i%2==0)
@@ -204,6 +254,21 @@ namespace Genesis
                 Pebble(Around(p,r*1.8f),r*.54f);
                 Pebble(Around(p,r*2),r*.35f);
             }
+            for(int i=0;i<70;i++)
+            {
+                float z=(Rand()-.5f)*82;
+                var p=Floor(new V(World.Stream(z)+(i%2==0?-1:1)*(1.8f+.64f*Rand()),0,z));
+                for(int j=0;j<6;j++)
+                {
+                    V root=Around(p,.67f);
+                    float h=.35f+.55f*Rand();
+                    Tuft(root,h*.56f);
+                    if(j%2==1) continue;
+                    V tip=root+(Up+Radial(Rand()*Tau)*.2f)*h;
+                    flora.Tube(new[]{root-Up*.052f,tip},new[]{.013f,.009f},0x839667,3);
+                    flora.Oval(tip,Radial(0)*.026f,Up*.093f,Radial(Tau*.25f)*.026f,0xf5ab79,5,3);
+                }
+            }
         }
 
         // A rosette of swept leaves. Cross products point up and toward
@@ -214,15 +279,15 @@ namespace Genesis
             for(int j=0;j<10;j++)
             {
                 V d=Radial(j*2.4f+Rand()*.2f), side=V.Cross(d,Up);
-                int green=Mix(0x239764,0x76c44d,Rand());
+                int green=Mix(0x147164,0x54a27f,Rand());
                 float reach=s*(.7f+Rand()*.38f);
                 V end=p+(d*(1.1f-j*.07f)+Up*(.26f+j*.095f))*reach;
                 V mid=p+(end-p)*.52f+Up*reach*.29f;
                 V width=side*.16f*reach;
-                int a=flora.Add(p-Up*.04f,0x19593e);
+                int a=flora.Add(p-Up*.04f,0x112f37);
                 int l=flora.Add(mid-width,green), r=flora.Add(mid+width,green);
-                int b=flora.Add(mid+Up*.07f*reach,Mix(green,0xdef77d,.46f));
-                int c=flora.Add(end,Mix(green,0xc8ef4b,.68f));
+                int b=flora.Add(mid+Up*.07f*reach,Mix(green,0x76deac,.46f));
+                int c=flora.Add(end,Mix(green,0xa5d572,.68f));
                 flora.Tri(a,b,l);
                 flora.Tri(a,r,b);
                 flora.Tri(l,b,c);
@@ -232,16 +297,16 @@ namespace Genesis
 
         void Tuft(V p,float h)
         {
-            int green=Mix(0x58aa54,0xbcd94a,Rand());
+            int green=Mix(0x345f56,0x89a256,Rand());
             for(int j=0;j<6;j++)
             {
                 V d=Radial(j*2.4f+Rand()*.26f), side=V.Cross(d,Up);
                 V root=p+d*h*.24f-Up*.036f;
-                V tip=p+(Up*(.62f+.48f*Rand())+d*(.42f+.45f*Rand()))*h;
-                V edge=side*h*.16f;
+                V tip=p+(Up*(.73f+.58f*Rand())+d*(.42f+.45f*Rand())+new V(.32f,0,0))*h;
+                V edge=side*h*.094f;
                 int l=flora.Add(root-edge,green);
                 int r=flora.Add(root+edge,green);
-                int t=flora.Add(tip,Mix(green,0xeeff91,.63f));
+                int t=flora.Add(tip,Mix(green,0xffce81,.63f));
                 flora.Tri(l,r,t);
             }
         }
@@ -268,15 +333,15 @@ namespace Genesis
             }
         }
 
-        static readonly int[] Petals={0xfb5085,0xffc01d,0xb876ff,0xfff6ce};
+        static readonly int[] Petals={0xe45937,0xf59638,0xc0545c,0x8edee2};
         void Understory()
         {
-            for(int j=0;j<2960;j++)
+            for(int j=0;j<2480;j++)
             {
-                float distance=1.25f+Rand()*(j<950?10:45);
+                float distance=1.25f+Rand()*(j<830?10:45);
                 V p=Floor(Radial(Rand()*Tau)*distance);
                 if(p.y<.03f) continue;
-                float h=.10f+.15f*Rand();
+                float h=.13f+.19f*Rand();
                 if(distance<3) h*=.58f;
                 Tuft(p,h);
                 if(j%13==0 && distance>4) Fern(p,.27f+.32f*Rand());
@@ -297,7 +362,7 @@ namespace Genesis
                 for(int i=0;i<19;i++)
                 {
                     var p=Around(corner-toward*.37f,.63f);
-                    Flower(p,.2f+.21f*Rand(),Petals[i%4==0?3:sign<0?0:1]);
+                    Flower(p,.18f+.3f*Rand(),Petals[i%4==0?1:sign<0?0:3]);
                 }
             }
         }
