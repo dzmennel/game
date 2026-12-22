@@ -1,0 +1,13 @@
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]in/
+[Ll]ogs/
+UserSettings/
+Builds/
+.vs/
+*.sln
+/*.csproj
+node_modules/
+dist/
+Web/public/_framework/

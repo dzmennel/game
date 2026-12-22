@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<TargetFramework>net8.0</TargetFramework>
+<OutputType>Exe</OutputType>
+<LangVersion>8</LangVersion>
+<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+</PropertyGroup>
+<ItemGroup>
+<Compile Include="../Assets/Scripts/**/*.cs" Exclude="../Assets/Scripts/UnityHost/**/*.cs" />
+</ItemGroup>
+</Project>

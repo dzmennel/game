@@ -1,0 +1,305 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+using UnityEngine.InputSystem;
+#endif
+
+namespace Genesis
+{
+    public partial class Lab : MonoBehaviour
+    {
+        partial void InitUI();
+        partial void TickUI();
+        World world;
+        Rig[] rigs;
+        BioMesh[] models;
+        bool paused, showRig, showDebug;
+        float yaw=1.04f, pitch=.14f, zoom=1, fps=60;
+        int panelWidth;
+        Camera lens;
+        Light sunlight;
+        Material surface, river, bones;
+        readonly RigOverlay skeleton=new RigOverlay();
+        readonly Rig previewRig=new Rig();
+        readonly Animal preview=new Animal();
+        readonly Geometry berries=new Geometry();
+        Surface land, foliage, water, foodMesh, joints;
+        Surface[] population;
+        Vector3 lastPointer;
+        bool rotating;
+
+        // Runs from the generated launch scene and from the editor's empty scene.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void StartLab() => new GameObject("Genesis").AddComponent<Lab>();
+
+        static Material CreateMaterial(string asset)
+        {
+            Shader shader=Resources.Load<Shader>(asset);
+            if (!shader) throw new System.InvalidOperationException("Missing Genesis shader " + asset);
+            return new Material(shader);
+        }
+
+        void Start()
+        {
+            Application.targetFrameRate=60;
+            lens=Camera.main;
+            if(!lens) lens=new GameObject("Camera").AddComponent<Camera>();
+            lens.clearFlags=CameraClearFlags.SolidColor;
+            lens.fieldOfView=33;
+            lens.nearClipPlane=.05f;
+            lens.farClipPlane=190;
+            sunlight=RenderSettings.sun;
+            if(!sunlight) sunlight=new GameObject("Sun").AddComponent<Light>();
+            RenderSettings.sun=sunlight;
+            sunlight.type=LightType.Directional;
+            sunlight.shadows=LightShadows.Soft;
+            surface=CreateMaterial("GenesisLit");
+            river=new Material(surface);
+            river.SetFloat("_Water",1);
+            bones=CreateMaterial("GenesisBones");
+            land=new Surface(transform,"Meadow",surface,false);
+            foliage=new Surface(transform,"Flora",surface,false);
+            foodMesh=new Surface(transform,"Fruit",surface,true);
+            joints=new Surface(transform,"Skeleton",bones,true);
+            joints.renderer.shadowCastingMode=ShadowCastingMode.Off;
+            water=new Surface(transform,"Stream",river,false);
+            var plane=new Geometry();
+            plane.Add(new V(-60,0,-60),0x40c6d1);
+            plane.Add(new V(-60,0,60),0x40c6d1);
+            plane.Add(new V(60,0,60),0x40c6d1);
+            plane.Add(new V(60,0,-60),0x40c6d1);
+            plane.Quad(0,1,2,3);
+            water.Upload(plane);
+            LoadWorld(World.Create(7319));
+            InitUI();
+        }
+
+        void LoadWorld(World value)
+        {
+            world=value;
+            accumulator=0;
+            int count=world.animals.Length;
+            rigs=new Rig[count];
+            if(population==null)
+            {
+                population=new Surface[count];
+                models=new BioMesh[count];
+                for(int i=0;i<count;i++)
+                {
+                    population[i]=new Surface(transform,"Creature "+i,surface,true);
+                    models[i]=new BioMesh();
+                }
+            }
+            for(int i=0;i<count;i++) rigs[i]=new Rig();
+            var habitat=new Habitat();
+            habitat.Build(world);
+            land.Upload(habitat.ground);
+            foliage.Upload(habitat.flora);
+            lastFoodMask=-1;
+        }
+
+        float accumulator;
+        long lastFoodMask;
+        void DrawFood()
+        {
+            long mask=0;
+            for(int i=0;i<world.food.Length;i++)
+                if(world.food[i].cooldown<=0) mask|=1L<<i;
+            if(lastFoodMask==mask) return;
+            lastFoodMask=mask;
+            berries.Clear();
+            for(int i=0;i<world.food.Length;i++)
+            {
+                if((mask&(1L<<i))==0) continue;
+                Food f=world.food[i];
+                var p=new V(f.x,world.Height(f.x,f.z)+.16f,f.z);
+                berries.Oval(p,new V(.25f,0,0),new V(0,.17f,0),new V(0,0,.25f),0x548a45,8,5);
+                for(int j=0;j<3;j++)
+                {
+                    float a=i+j*2.094f;
+                    V q=p+new V(.13f*Mathf.Sin(a),.16f+.05f*j,.13f*Mathf.Cos(a));
+                    berries.Oval(q,new V(.13f,0,0),new V(0,.13f,0),new V(0,0,.13f),0xff7834,8,5);
+                }
+            }
+            foodMesh.Upload(berries);
+        }
+
+        void ReadControls(out float x,out float z,out bool sprint)
+        {
+            x=z=0;
+            sprint=false;
+#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+            var k=Keyboard.current;
+            if(k!=null)
+            {
+                if(k.wKey.isPressed || k.upArrowKey.isPressed) z++;
+                if(k.sKey.isPressed || k.downArrowKey.isPressed) z--;
+                if(k.aKey.isPressed || k.leftArrowKey.isPressed) x--;
+                if(k.dKey.isPressed || k.rightArrowKey.isPressed) x++;
+                sprint |= k.shiftKey.isPressed;
+            }
+            var m=Mouse.current;
+            if (m==null) return;
+            Vector3 pointer=m.position.ReadValue();
+            bool drag=m.rightButton.isPressed;
+            float scroll=m.scroll.ReadValue().y/120f;
+#else
+            if(Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)) z++;
+            if(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)) z--;
+            if(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)) x--;
+            if(Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)) x++;
+            sprint|=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
+            Vector3 pointer=Input.mousePosition;
+            bool drag=Input.GetMouseButton(1);
+            float scroll=Input.mouseScrollDelta.y;
+#endif
+            if(pointer.x>panelWidth)
+            {
+                zoom=Mathf.Clamp(zoom-scroll*.08f,.52f,2.4f);
+                if(drag && rotating)
+                {
+                    yaw-=(pointer.x-lastPointer.x)*.006f;
+                    pitch=Mathf.Clamp(pitch-(pointer.y-lastPointer.y)*.006f,-.12f,1.4f);
+                }
+            }
+            lastPointer=pointer;
+            rotating=drag;
+        }
+
+        void Update()
+        {
+            fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,Time.unscaledDeltaTime),.08f);
+            TickUI();
+            ReadControls(out float x,out float z,out bool sprint);
+            if(!paused && (x!=0 || z!=0))
+            {
+                gait=0;
+                world.autoWalk=false;
+                float length=Mathf.Sqrt(x*x+z*z);
+                x/=length;
+                z/=length;
+            }
+            sprint |= gait==2;
+            float sn=Mathf.Sin(yaw),cs=Mathf.Cos(yaw);
+            const float dt=1f/60;
+            if(!paused) accumulator+=Mathf.Min(.2f,Time.deltaTime);
+            if(accumulator<dt)
+                for(int i=0;i<rigs.Length;i++) rigs[i].Step(world.animals[i],world,0);
+            while(accumulator>=dt)
+            {
+                world.Step(dt,x*cs-z*sn,-x*sn-z*cs,sprint);
+                for(int i=0;i<rigs.Length;i++) rigs[i].Step(world.animals[i],world,dt);
+                accumulator-=dt;
+            }
+
+            for(int i=0;i<rigs.Length;i++)
+            {
+                Animal a=world.animals[i];
+                Pose p=rigs[i].pose;
+                if(i==0 && previewGene!=null)
+                {
+                    preview.x=a.x; preview.z=a.z; preview.yaw=a.yaw; preview.gene=previewGene;
+                    previewRig.Step(preview,world,Time.deltaTime);
+                    a=preview;
+                    p=previewRig.pose;
+                }
+                models[i].Build(a,p,i==0);
+                population[i].Upload(models[i].geo);
+                if(i==0)
+                {
+                    joints.renderer.enabled=showRig;
+                    if(showRig)
+                    {
+                        skeleton.Build(p,a.gene);
+                        joints.Upload(skeleton.overlay);
+                    }
+                    Frame(a);
+                }
+            }
+            DrawFood();
+        }
+
+        void Frame(Animal a)
+        {
+            float day=world.day*Mathf.PI*2;
+            float sun=-Mathf.Cos(day);
+            float k=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.34f,.38f,sun));
+            float dusk=Mathf.Exp(-17*sun*sun);
+            sunlight.transform.rotation=Quaternion.LookRotation(
+                new Vector3(13*Mathf.Sin(day),-7-14*Mathf.Abs(sun),-10));
+            sunlight.color=Color.Lerp(new Color(.45f,.6f,1),new Color(1,.94f,.85f),k);
+            sunlight.intensity=.3f+.72f*k;
+            Color sky=Color.Lerp(new Color(.09f,.16f,.31f),new Color(.66f,.88f,1),k);
+            sky=Color.Lerp(sky,new Color(1,.67f,.5f),.74f*dusk);
+            lens.backgroundColor=sky;
+            Shader.SetGlobalColor("_GenesisSky",QualitySettings.activeColorSpace==ColorSpace.Linear?sky.linear:sky);
+            Shader.SetGlobalFloat("_GenesisDay",k);
+            Shader.SetGlobalFloat("_GenesisTime",world.time);
+            float size=a.gene.size;
+            Vector3 target=new Vector3(-a.x+.42f*size*Mathf.Sin(a.yaw),
+                world.Height(a.x,a.z)+1.32f*size,a.z-.42f*size*Mathf.Cos(a.yaw));
+            Vector3 pos=target+new Vector3(-Mathf.Sin(yaw)*Mathf.Cos(pitch),
+                Mathf.Sin(pitch),Mathf.Cos(yaw)*Mathf.Cos(pitch))*(8.45f*zoom*size);
+            pos.y=Mathf.Max(pos.y,.3f+world.Height(-pos.x,pos.z));
+            lens.transform.position=pos;
+            lens.transform.LookAt(target);
+            lens.ResetProjectionMatrix();
+            var projection=lens.projectionMatrix;
+            projection.m02-=panelWidth/(float)Mathf.Max(Screen.width,1);
+            lens.projectionMatrix=projection;
+        }
+
+        void OnDestroy()
+        {
+            foreach(var mf in GetComponentsInChildren<MeshFilter>()) Destroy(mf.sharedMesh);
+            Destroy(surface); Destroy(river); Destroy(bones);
+        }
+
+        // Reflect X and reverse the winding when entering Unity's left-handed coordinates.
+        sealed class Surface
+        {
+            readonly Mesh mesh;
+            public readonly MeshRenderer renderer;
+            Vector3[] positions=new Vector3[0];
+            Color[] colors=new Color[0];
+            int[] indices=new int[0];
+            public Surface(Transform root,string name,Material material,bool dynamicMesh)
+            {
+                var go=new GameObject(name);
+                go.transform.SetParent(root,false);
+                mesh=new Mesh{name=name,indexFormat=IndexFormat.UInt32};
+                if(dynamicMesh) mesh.MarkDynamic();
+                go.AddComponent<MeshFilter>().sharedMesh=mesh;
+                renderer=go.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial=material;
+            }
+            public void Upload(Geometry g)
+            {
+                if(positions.Length<g.count)
+                {
+                    positions=new Vector3[g.count];
+                    colors=new Color[g.count];
+                }
+                if(indices.Length<g.indexCount) indices=new int[g.indexCount];
+                bool linear=QualitySettings.activeColorSpace==ColorSpace.Linear;
+                for(int i=0;i<g.count;i++)
+                {
+                    int j=i*3;
+                    positions[i]=new Vector3(-g.vertices[j],g.vertices[j+1],g.vertices[j+2]);
+                    var c=new Color(g.colors[j],g.colors[j+1],g.colors[j+2]);
+                    colors[i]=linear?c.linear:c;
+                }
+                for(int i=0;i<g.indexCount;i+=3)
+                {
+                    indices[i]=g.indices[i]; indices[i+1]=g.indices[i+2]; indices[i+2]=g.indices[i+1];
+                }
+                mesh.Clear();
+                if(g.count==0) return;
+                mesh.SetVertices(positions,0,g.count);
+                mesh.SetColors(colors,0,g.count);
+                mesh.SetTriangles(indices,0,g.indexCount,0);
+                mesh.RecalculateNormals();
+            }
+        }
+    }
+}
